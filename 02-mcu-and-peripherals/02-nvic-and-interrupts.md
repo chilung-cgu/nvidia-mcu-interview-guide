@@ -55,7 +55,25 @@ const uint32_t vector_table[] = {
 
 ---
 
-## 2. 中斷優先級機制
+## 2. 中斷狀態與生命週期
+
+在深入探討優先級與搶佔之前，必須先理解 ARM Cortex-M NVIC 中每個中斷在硬體層級的四種狀態。這是解釋中斷嵌套 (Preemption) 與 Tail-chaining 機制的關鍵基礎。
+
+1. **Inactive (非活動)**
+   - 中斷未發生，或者 ISR 已經執行完畢且沒有新的觸發信號。
+2. **Pending (擱置 / 等待中)**
+   - 硬體已經觸發了中斷請求，但 CPU 尚未開始執行對應的 ISR。
+   - 發生原因通常是：CPU 正在處理更高或同等優先級的中斷，或是系統當前遮罩了中斷 (例如設定了 `PRIMASK` 關閉全域中斷)。
+3. **Active (執行中)**
+   - CPU 正在執行該中斷的 ISR，但尚未完成 (尚未執行 Return from Exception)。
+   - **關鍵考點**：即使這個 ISR 被另一個**更高優先級**的中斷搶佔而暫停執行，它在 NVIC 中的狀態**仍然保持為 Active**。
+4. **Active and Pending (執行中且又有新的觸發)**
+   - CPU 正在處理該中斷 (狀態為 Active) 時，同一個中斷源**又**觸發了一次新的中斷信號。
+   - NVIC 會將這個新的觸發記錄下來 (Pending)。當目前的 ISR 結束並清除 Active 狀態後，NVIC 發現它仍有 Pending 狀態，便會（若無更高優先級中斷）立刻再次進入該 ISR，這也是觸發 Tail-chaining 的典型場景之一。
+
+---
+
+## 3. 中斷優先級機制
 
 ### 優先級分組 (Priority Grouping)
 
@@ -94,7 +112,7 @@ Cortex-M 將 8-bit 優先級欄位分成兩部分：
 
 ---
 
-## 3. ISR 設計最佳實踐
+## 4. ISR 設計最佳實踐
 
 ### 黃金法則：ISR 越短越好
 
@@ -144,7 +162,7 @@ void USART1_IRQHandler(void) {
 
 ---
 
-## 4. 中斷延遲 (Interrupt Latency)
+## 5. 中斷延遲 (Interrupt Latency)
 
 ```
 中斷發生                ISR 開始執行
