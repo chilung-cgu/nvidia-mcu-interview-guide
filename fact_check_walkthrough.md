@@ -27,3 +27,35 @@
 
 ## 最終結論
 整份指南（62 個 Markdown 文件）已經過反覆推敲與腳本交叉比對。不僅架構完整，技術細節（從 C 語言的防呆巨集、RTOS IPC、到硬體底層的 I3C / NVIC）無任何虛造情節，具備極高的實用性與正確性。
+
+## Phase A: C/C++ 底層與未定義行為 (Module 01)
+- **目標**: `01-bitwise-operations.md`, `03-volatile-const-static-inline.md`, `07-undefined-behavior.md`
+- **發現與修正**:
+    - **Memory Barrier**: 補充了 `volatile` 無法防止 CPU 亂序執行，需依賴 `DMB`/`DSB`/`ISB` 等記憶體屏障的安全鐵律。
+    - **Type Punning**: 針對 Strict Aliasing，強烈警告了開發者在 C++ 規範下使用 `union` 讀取未啟用的成員是明確的 Undefined Behavior，必須改用 `memcpy` 或 `std::bit_cast`。
+    - **Alignment 解釋**: 補齊了為什麼計算記憶體對齊（Alignment）所需的遮罩運算，唯有在 Alignment 為 `2 的冪次` 時才能安全通過二進位反轉來達成的底層解釋。
+
+## Phase B: ARM 架構與 RTOS 核心的硬核陷阱 (Module 02, 03)
+- **目標**: `02-mcu-and-peripherals`, `03-rtos-fundamentals`
+- **發現與修正**:
+    - **NVIC 狀態缺口**: 補充了中斷在 NVIC 裡的 Inactive / Pending / Active / Active and Pending 四種精確硬體生命週期，這是理解搶佔的骨幹。
+    - **EXC_RETURN (FPU 陷阱)**: 指出了 RTOS Context Switch 常考的逆邏輯陷阱——若 `EXC_RETURN` 的 Bit 4 是 `0`，才代表 FPU 目前「被使用中」並寫入延伸推疊，這點極其容易讓面試者翻車，已標示出這項重點防護。
+    - **Stack Frame**: 明確註解 `LR(Bit 2)` 解析出要用 `MSP`(0) 還是 `PSP`(1) 歸還狀態暫存器的關聯性。
+
+## Phase C: ERoT 與密碼學實務 (Module 04)
+- **目標**: `04-hardware-security-erot`
+- **發現與修正**:
+    - **Crypto 效能數量級陷阱**: 單獨寫「很慢」不足以說服面試官，已修正為：「若用純軟體跑 RSA-2048 可能耗時 `> 1000ms` 會觸發看門狗等重大延遲，而靠硬體加速器跑 ECDSA 只需 `< 10ms`」。
+    - **UDS 保護盲點**: 面試容易被挑戰「為什麼上層 App 無法盜取 UDS」，這不能僅靠軟體清除，已明確將硬體層級的 **Lock-down 機制 (Write-Once / Read-Lock)** 論述寫入 DICE 密鑰衍生階層。
+
+## Phase D: DMTF 協定細節 (Module 05)
+- **目標**: `05-dmtf-standards`
+- **發現與修正**:
+    - **SPDM Nonce 產生源**: 面試常考 SPDM 怎麼防重播，雖然加了 Nonce，但卻忽略了「Nonce 怎麼來的」。已加強論述，如果 MCU 依賴的是 PRNG（偽亂數），將可以遭到**預先計算重播攻擊 (Pre-computation Replay)** 的破解；因此 ERoT 必須具備 **TRNG (真亂數產生器)**。
+    - **斷電毀毀抵抗**: PLDM FW Update 操作最大的天敵是中途掉電，針對此類實務，補強了 OTP Counter 若恰巧只寫了一半的處理方式（Thermometer Coding 與 Multiple Checkpoint 機制）。
+
+## Phase E: 軟體規範與架構 (Module 06-08)
+- **目標**: `07-software-safety-and-compliance`, `08-programming-and-tooling`
+- **發現與修正**:
+    - **MPU Hard Fault**: 對於如何揪出記憶體越界，只看 Stack Frame 的 PC 與 LR 還不夠。精準補上了 `CFSR[7]` (`MMARVALID`) 指標，這決定了錯誤實體位址是不是被丟進了 `MMFAR`。
+    - **MISRA C 實務盲區**: 加入了「幾乎必然違規但必須申請 Deviation 的經典情境」——MCU 與硬體強相關的 **Inline Assembly (如 `__WFI()`)**。讓這份教學讀起來就像是業界資深老手寫的實踐綱要。

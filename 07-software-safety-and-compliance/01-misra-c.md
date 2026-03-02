@@ -192,6 +192,7 @@ MISRA C 在實務中的挑戰：
    不是所有規則都能 100% 遵守。例如：
    - 硬體暫存器存取需要 pointer cast（Rule 11.3）
    - 某些 RTOS API 使用 void* 回傳（Rule 11.5）
+   - 與硬體相關的 Inline Assembly（如 Cortex-M 的 __WFI(), __DSB() 等）通常會違反 MISRA 對組語的限制，必須透過 deviation 文件將其封裝在特定的 HAL 巨集中。
    每個 Deviation 需要正式的文件：
    「哪條規則、為什麼偏離、風險評估、替代的安全措施」
 

@@ -122,7 +122,7 @@ RTOS 環境下的 Stack Pointer 使用方式：
 // Hard Fault Handler — 提取 stacked PC 找到出錯的指令
 void HardFault_Handler(void) {
     __asm volatile (
-        "TST    LR, #4          \n"  // 檢查 bit 2：是 MSP 還是 PSP
+        "TST    LR, #4          \n"  // 檢查 bit 2: 0 = MSP, 1 = PSP
         "ITE    EQ              \n"
         "MRSEQ  R0, MSP         \n"  // EQ: 使用 MSP
         "MRSNE  R0, PSP         \n"  // NE: 使用 PSP

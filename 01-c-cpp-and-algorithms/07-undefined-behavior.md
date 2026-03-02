@@ -28,13 +28,16 @@ uint32_t reg_val = *(uint32_t *)&float_val;
 uint32_t reg_val;
 memcpy(&reg_val, &float_val, sizeof(reg_val));
 
-// 正確：使用 union（C11 允許，C++ 中仍有爭議）
+// 正確：使用 union (C11 允許，但 C++ 中是 UB！)
 union {
     float f;
     uint32_t u;
 } converter;
 converter.f = float_val;
-uint32_t reg_val = converter.u;
+uint32_t reg_val = converter.u; 
+// ⚠️ 面試陷阱：在此場景下使用 `union` 進行 Type Punning，在 C99/C11 語言標準中是合法的 (Well-defined)。
+// 但是在 **C++ 標準**中，讀取非最近寫入的 union 成員是明確的 **Undefined Behavior (UB)**！
+// 因此在 C/C++ 混用的專案或編譯器中，一律推薦使用 `memcpy`，或者 C++20 的 `std::bit_cast`。
 ```
 
 ---

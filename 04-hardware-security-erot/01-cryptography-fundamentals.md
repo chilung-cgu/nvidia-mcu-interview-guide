@@ -284,6 +284,10 @@ ECDSA vs RSA 在 MCU 上的差異：
 在 MCU 上，RAM 和 Flash 都是稀缺資源。
 ECDSA 用 1/4 的金鑰長度提供更高的安全性，運算速度快 10 倍以上。
 
+**⚠️ 面試關鍵補充：Hardware vs Software 加速的數量級對比**
+面試官非常看重你是否理解「純軟體」與「硬體加速」在 Boot Time 上的巨大落差。
+如果沒有 Hardware Crypto Engine，純軟體（如 mbedTLS）在 Cortex-M4 跑 RSA-2048 驗證可能需要 **>1000ms**，這會造成嚴重的 Boot 延遲，甚至觸發看門狗重置 (Watchdog Reset) 導致無法開機。相對地，ECDSA P-256 若配合硬體加速 (Hardware Crypto Accelerator)，驗證時間可驟降至 **<10ms**。因此，**硬體加速對於滿足 ERoT 嚴苛的 Boot Time 要求是絕對必要的**。
+
 不用對稱加密做簽章驗證的原因：
 如果用 HMAC，MCU 必須存放 Shared Secret。
 量產時每台設備要燒入不同的 Key → 產線管理複雜。

@@ -101,6 +101,11 @@ Layer 2:   Application       ← 收到 Alias Key，用於 SPDM Attestation
          → 即使 Application 被攻破，也無法偽造 DeviceID
 ```
 
+> **⚠️ 面試防禦重點：Application 真的讀不到 UDS 嗎？**
+> 面試官常故意挑戰：「如果 App (Layer 2) 拿到 100% 軟體特權（例如提權漏洞），難道不能回頭去讀 UDS 嗎？」
+> 這裡的關鍵字是：**硬體暫存器的 Lock-down (Write-Once 或 Read-Lock) 機制**。
+> 當 Layer 0 完成 `CDI` 推導後，控制 UDS 讀取權限的硬體暫存器就會被立刻設定為「Lock」狀態。這種 Lock 是在**實體硬體層面**生效的，一旦鎖定，直到下次硬體 Reset 前都無法解開。因此，後續執行的 Bootloader 和 Application 即使擁有最高軟體特權，在硬體存取機制上也被絕對隔離，根本無法讀取到 UDS。
+
 ---
 
 ## 4. Attestation 流程（使用 SPDM）

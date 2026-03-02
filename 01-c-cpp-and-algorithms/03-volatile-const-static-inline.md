@@ -31,6 +31,14 @@ volatile uint32_t *ctrl_reg = (volatile uint32_t *)0x40020000;
 *ctrl_reg = 0x02;   // ← 不能被編譯器優化掉（硬體可能需要兩次寫入的順序）
 ```
 
+> **⚠️ 進階硬體警告：Memory Barrier (記憶體屏障)**
+> `volatile` 只能防止**編譯器優化**（確保產生 Load/Store 指令），但**絕對不能**防止 **CPU 指令重排 (Instruction Reordering)** 或 **Out-of-order execution**。
+> 在多核系統（SMP）或設定 DMA、硬體周邊時，如果指令執行的硬體順序至關重要，必須配合 ARM 的 Memory Barrier 指令：
+> - `DMB()` (Data Memory Barrier)：確保前面的記憶體存取都完成後，才執行後面的記憶體存取。
+> - `DSB()` (Data Synchronization Barrier)：比 DMB 更嚴格，確保前面的記憶體存取完成後，才執行後續的**任何指令**。
+> - `ISB()` (Instruction Synchronization Barrier)：清洗管線 (Flush Pipeline)，確保之後的指令能看到最新的 Context。
+
+
 ---
 
 ## 2. `const` — 唯讀保護與記憶體節省

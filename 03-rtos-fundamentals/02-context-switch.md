@@ -76,7 +76,7 @@ PendSV_Handler:
     LDR     R2, [R3]
 
     // 3. 檢查是否需要保存 FPU context
-    TST     R14, #0x10          // EXC_RETURN bit 4
+    TST     R14, #0x10          // EXC_RETURN bit 4: 0 = FPU 正在使用中 (反直覺！), 1 = 未使用 FPU
     IT      EQ
     VSTMDBEQ R0!, {S16-S31}    // 保存 FPU 暫存器 (如果使用中)
 

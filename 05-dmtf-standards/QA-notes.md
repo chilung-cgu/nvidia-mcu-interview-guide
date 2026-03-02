@@ -306,7 +306,7 @@ Level 3 — 供應鏈攻擊者：
    → 最壞情況：OTP 已燒了一半的 bit
    → OTP 的電氣特性決定：已開始燒的 bit 可能處於不確定狀態
    → 對策：設計 OTP Counter 格式為容錯格式
-     （例如 Thermometer Coding：每個版本燒 N 個 bit，部分燒毀仍可辨識）
+     （例如 Thermometer Coding：每個版本燒 N 個 bit，部分燒毀仍可辨識。或者使用 Multiple Checkpoint 策略（例如寫入兩份相同的欄位加上 Magic Number），保證在硬體掉電瞬間，至少有一份驗證標記是完整的，防止不可逆的毀毀。）
 ```
 
 ### 優秀回答 (95 分)

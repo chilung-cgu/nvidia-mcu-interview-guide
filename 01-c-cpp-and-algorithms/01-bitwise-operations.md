@@ -98,8 +98,10 @@ void xor_swap(int *a, int *b) {
 }
 
 // 5. 將 n 向上對齊到最近的 alignment 倍數
-//    alignment 必須是 2 的冪次
-//    常用於 DMA buffer 對齊
+//    ⚠️ 注意：alignment 必須是 2 的冪次 (如 4, 8, 16)
+//    原理：當 alignment 是 2 的冪次時，(alignment) - 1 會產生一個低位全為 1 的 Mask (例如 alignment=4，則 3 也就是二進位的 ...0011)。
+//          將這個 Mask 反轉 `~` 會變成 ...1100，這樣做 Bitwise AND 就能強制清除最低幾位，實現對齊。
+//    常用於 DMA buffer 對齊或 Cache line 對齊
 #define ALIGN_UP(n, alignment) \
     (((n) + (alignment) - 1U) & ~((alignment) - 1U))
 // 例：ALIGN_UP(13, 4) → 16

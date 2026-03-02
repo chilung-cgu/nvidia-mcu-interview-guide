@@ -109,6 +109,7 @@ void hard_fault_handler_c(uint32_t *stack_frame) {
 // 從 PC 值可以在 .map 檔案中找到故障發生的函式
 // 從 CFSR 可以判斷故障類型：
 //   CFSR[15] (BFARVALID) = 1 → BFAR 包含導致故障的記憶體位址
+//   CFSR[7] (MMARVALID) = 1 → MMFAR 包含導致 MPU (MemManage) 違規的實體記憶體位址
 //   CFSR[1] (DACCVIOL) = 1 → 資料存取 MPU 違規
 //   CFSR[0] (IACCVIOL) = 1 → 指令提取 MPU 違規
 //   CFSR[25] (DIVBYZERO) = 1 → 除以零

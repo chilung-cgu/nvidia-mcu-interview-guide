@@ -158,7 +158,7 @@ Requester (BMC)                    Responder (ERoT)
 > **關鍵安全設計**：Nonce 的作用是防止 Replay Attack。
 > 如果沒有 Nonce，攻擊者可以錄下一次合法的 CHALLENGE_AUTH 回應，
 > 之後替換掉 ERoT 的韌體，但重播舊的回應 — BMC 無法偵測。
-> Nonce 每次隨機 → 每次 Response 都不同 → 重播無效。
+> Nonce 每次隨機 → 每次 Response 都不同 → 重播無效。但這仰賴 ERoT 必須擁有真正的亂數產生器 (TRNG)。如果 ERoT 使用偽亂數 (PRNG) 導致 Nonce 可被預測，攻擊者就可以預先計算並快取對應的 Signature，進而發動預先計算重播攻擊 (Pre-computation Replay)。
 
 ### 2.4 Phase 3: Key Exchange（建立加密 Session）
 
