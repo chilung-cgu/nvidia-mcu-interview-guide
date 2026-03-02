@@ -1,0 +1,221 @@
+# NVIC 與中斷處理
+
+> NVIC (Nested Vectored Interrupt Controller) 是 Cortex-M 的中斷管理核心。
+> 在 MCU 開發中，你直接管理中斷向量、優先級分組、ISR 函式 — 這是與 Linux 最大的差異之一。
+
+---
+
+## 1. 中斷向量表 (Vector Table)
+
+```
+Flash 起始位址 (0x08000000)
+    ├── 0x00: Initial MSP value          ← 上電後的 Stack Pointer
+    ├── 0x04: Reset_Handler address      ← Reset 向量
+    ├── 0x08: NMI_Handler
+    ├── 0x0C: HardFault_Handler
+    ├── 0x10: MemManage_Handler
+    ├── 0x14: BusFault_Handler
+    ├── 0x18: UsageFault_Handler
+    ├── 0x1C-0x28: Reserved
+    ├── 0x2C: SVCall_Handler             ← RTOS 系統呼叫
+    ├── 0x30: DebugMon_Handler
+    ├── 0x34: Reserved
+    ├── 0x38: PendSV_Handler             ← RTOS Context Switch
+    ├── 0x3C: SysTick_Handler            ← 系統時鐘 (通常 1ms)
+    ├── 0x40: IRQ0_Handler (WWDG)        ← 外部中斷開始
+    ├── 0x44: IRQ1_Handler (PVD)
+    ├── ...
+    └── IRQn_Handler
+```
+
+**向量表在 C 語言中的定義**：
+
+```c
+// startup_stm32f4xx.c (簡化)
+extern uint32_t _estack;  // Linker Script 定義的 Stack 頂端
+
+void Reset_Handler(void);
+void NMI_Handler(void)       __attribute__((weak));
+void HardFault_Handler(void) __attribute__((weak));
+// ... 其他 Handler 宣告 ...
+
+// 向量表放在 Flash 的 .isr_vector section
+__attribute__((section(".isr_vector")))
+const uint32_t vector_table[] = {
+    (uint32_t)&_estack,           // Initial SP
+    (uint32_t)&Reset_Handler,     // Reset
+    (uint32_t)&NMI_Handler,       // NMI
+    (uint32_t)&HardFault_Handler, // Hard Fault
+    // ... 其他 Handler ...
+};
+```
+
+> **`__attribute__((weak))` 的意義**：如果使用者沒有自己實作這些 Handler，
+> Linker 會使用預設的 weak 版本（通常是無限迴圈）。使用者只需要定義同名函式即可覆蓋。
+
+---
+
+## 2. 中斷優先級機制
+
+### 優先級分組 (Priority Grouping)
+
+Cortex-M 將 8-bit 優先級欄位分成兩部分：
+
+```
+┌─────────────────────────────────────┐
+│  優先級欄位 (8 bits, 但通常只實作 4 bits)  │
+│                                       │
+│  ┌──────────────┬──────────────┐    │
+│  │ Preemption   │ Sub-priority │    │
+│  │ Priority     │              │    │
+│  │ (搶佔優先級)  │ (子優先級)    │    │
+│  └──────────────┴──────────────┘    │
+│                                       │
+│  NVIC_PriorityGroupConfig 設定分割位置  │
+│                                       │
+│  Group 3: 4 bits preempt / 0 bits sub │  ← 最常用
+│  Group 4: 3 bits preempt / 1 bit sub  │
+│  Group 5: 2 bits preempt / 2 bits sub │
+│  ...                                   │
+└─────────────────────────────────────┘
+
+⚠️ 數值越小 = 優先級越高！
+   Priority 0 是最高優先級
+   Priority 15 是最低優先級（假設 4-bit 實作）
+```
+
+### 搶佔規則
+
+| 情境 | 行為 |
+|------|------|
+| 高搶佔優先級中斷打斷低搶佔優先級 ISR | **可以**搶佔（中斷嵌套） |
+| 同搶佔優先級但不同子優先級 | **不能**搶佔，但子優先級決定同時 pending 時誰先執行 |
+| 低搶佔優先級中斷打斷高搶佔優先級 ISR | **不可能** |
+
+---
+
+## 3. ISR 設計最佳實踐
+
+### 黃金法則：ISR 越短越好
+
+```c
+// ❌ 錯誤：在 ISR 中做太多事
+void USART1_IRQHandler(void) {
+    uint8_t data = USART1->DR;
+    parse_packet(data);           // ← 複雜解析邏輯
+    update_database(data);        // ← 可能需要 Mutex
+    printf("Got: %d\n", data);    // ← 致命！Blocking + 大量 Stack
+    send_response();              // ← 可能觸發另一個中斷
+}
+
+// ✅ 正確：ISR 只做最小工作，其餘交給 Task
+void USART1_IRQHandler(void) {
+    uint8_t data = USART1->DR;            // 1. 讀取硬體（清除中斷旗標）
+    ring_buf_push(&uart_rx_buf, data);     // 2. 放入 Ring Buffer
+    
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    vTaskNotifyGiveFromISR(uart_task_handle, &xHigherPriorityTaskWoken);  // 3. 通知 Task
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);  // 4. 可能觸發 Context Switch
+}
+```
+
+### ISR 中的禁忌清單
+
+| 禁忌 | 原因 |
+|------|------|
+| `printf` / `sprintf` | Blocking、使用大量 Stack、可能內部有 mutex |
+| `malloc` / `free` | 不確定執行時間、可能造成死結 |
+| 浮點運算（無 Lazy Stacking） | 需要額外保存/恢復 FPU 暫存器 |
+| Blocking API（如 `vTaskDelay`） | ISR 不是 Task，不能被排程 |
+| 存取未保護的共享資料 | 需要 volatile + 必要時 atomic operation |
+| 長時間迴圈 | 阻塞其他低優先級中斷 |
+
+### FreeRTOS 的 ISR-safe API
+
+| 普通 API | ISR 版本 | 差異 |
+|----------|----------|------|
+| `xQueueSend()` | `xQueueSendFromISR()` | ISR 版本不會 block |
+| `xSemaphoreGive()` | `xSemaphoreGiveFromISR()` | ISR 版本不會修改 Task 優先級 |
+| `xTaskNotifyGive()` | `vTaskNotifyGiveFromISR()` | ISR 版本多一個 woken 參數 |
+
+> **為什麼需要 ISR-safe 版本？** 普通版本可能會呼叫排程器（block 等待或 yield），
+> 但 ISR 不是 Task，不能被排程。ISR-safe 版本只設定 flag，不觸發排程，
+> 而是透過 `portYIELD_FROM_ISR()` 在 ISR 結束時才決定是否要 Context Switch。
+
+---
+
+## 4. 中斷延遲 (Interrupt Latency)
+
+```
+中斷發生                ISR 開始執行
+    │                       │
+    ├── 硬體壓棧 (12 cycles) ─┤
+    ├── 取得向量 (若 Flash wait state) ─┤
+    ├── Pipeline flush ────────┤
+    │                       │
+    ◄───── Interrupt Latency ─────►
+    
+Cortex-M3/M4: 最短 12 cycles (zero wait state)
+Cortex-M0:    最短 15 cycles
+```
+
+### Tail-Chaining 優化
+
+```
+如果 ISR_A 執行完成時 ISR_B 已經 pending：
+
+沒有 Tail-Chaining:
+  ISR_A → 恢復暫存器 → 壓棧 → ISR_B  (浪費 ~24 cycles)
+
+有 Tail-Chaining (Cortex-M 自動支援):
+  ISR_A → 直接跳到 ISR_B  (只需 6 cycles)
+
+好處：連續中斷處理時大幅減少延遲
+```
+
+---
+
+## 面試題
+
+### Q1：解釋 Cortex-M 的中斷優先級機制。數值越小代表什麼？
+
+#### 標準答案
+
+> 「數值越小 = 優先級越高。Priority 0 是最高的搶佔優先級。
+> 優先級欄位可以分成 Preemption Priority 和 Sub-priority：
+> - Preemption Priority 不同時，高的可以搶佔低的（中斷嵌套）
+> - Preemption Priority 相同時，Sub-priority 決定同時 pending 時的執行順序，但不能搶佔
+>
+> 在 FreeRTOS 中，`configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY` 定義了
+> 可以安全呼叫 FreeRTOS ISR-safe API 的最低優先級（數值最大值）。
+> 優先級高於此值的中斷不能使用 FreeRTOS API，但它們的延遲更低。」
+
+### Q2：為什麼 ISR 中不能呼叫 `xSemaphoreTake()`？
+
+#### 標準答案
+
+> 「`xSemaphoreTake()` 在 Semaphore 不可用時會 block 當前呼叫者。
+> 但 ISR 不是 Task — 它沒有 TCB (Task Control Block)，不能被排程器暫停和恢復。
+> 如果在 ISR 中 block，整個系統會卡死（因為沒有人能恢復 ISR 的執行）。
+>
+> 正確做法是使用 `xSemaphoreTakeFromISR()`，它不會 block — 如果 Semaphore 不可用，
+> 它直接回傳 `pdFAIL`，讓 ISR 可以繼續執行。」
+
+### Q3：設計一個 UART 接收的中斷處理架構
+
+#### 標準答案
+
+```
+                  ISR                          Task
+                   │                            │
+  UART DR ──► 讀取一個 byte ──► Ring Buffer ──► 讀取 Ring Buffer
+              清除中斷旗標      (Producer)      解析完整封包
+              通知 Task                         處理業務邏輯
+              (xTaskNotifyGiveFromISR)          回應
+                   │                            │
+         < 1μs 完成               可以花 ms 級處理
+```
+
+> 「這就是 Deferred Processing 模式（也叫 Bottom-Half / Top-Half）：
+> ISR 是 Top-Half，只做最小的硬體操作；Task 是 Bottom-Half，做所有複雜的處理。
+> 這個模式在 Linux Kernel 中也有——Linux 的 Softirq / Tasklet / Workqueue 就是同樣的思路。」
