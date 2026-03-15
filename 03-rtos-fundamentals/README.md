@@ -9,6 +9,46 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+C 語言、基本中斷概念、while loop 狀態機。
+
+### 白話版
+RTOS 模組在訓練你把「程式能跑」升級成「系統可預測且可證明」。
+
+### OpenBMC 對照
+OpenBMC 多數服務由 Linux 排程；MCU 常要自己定義任務優先權與同步策略。
+
+### 最小練習
+用一頁圖畫出你的系統任務、優先權、共享資源。
+
+### 常見卡點
+不知道系統哪裡可能 block，導致卡死難以重現。
+
+### 零基礎閱讀順序
+1. [01-task-scheduling.md](01-task-scheduling.md)
+2. [02-context-switch.md](02-context-switch.md)
+3. [03-synchronization-primitives.md](03-synchronization-primitives.md)
+4. [04-priority-inversion.md](04-priority-inversion.md)
+5. [05-deadlock-prevention.md](05-deadlock-prevention.md)
+6. [QA-notes.md](QA-notes.md)
+
+### 建議花法
+- 先完整讀 01~03（約 2 小時）建立 RTOS 執行模型
+- 04/05 偏設計與除錯，建議搭配你熟悉的 FreeRTOS 範例一起看
+- 面試前 1 天：只看每篇「白話版 + 常見卡點」做快速回顧
+
+
+## 查核註記（audit-modules-03-05）
+
+- 已完成：用語去絕對化、核心流程補強、風險數值加註 `⚠️ 待查證`。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 仍需補證：效能數據（ms 級延遲）、部分容量與平台參數（MTU/OTP/Flash page）需以目標平台文件或實測覆核。
+- 閱讀建議：先依零基礎路徑建立全局，再回到各篇的 `⚠️ 待查證` 條目補齊來源。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+
 ## 本模組架構
 
 | 檔案 | 主題 | 說明 |

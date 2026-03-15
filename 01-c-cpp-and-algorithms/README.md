@@ -7,6 +7,39 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+C pointer、array、function 基礎；可編譯執行簡單程式。
+
+### 白話版
+此模組是 MCU 面試「硬實力區」。核心是：你是否能在受限資源下寫出可預測、可除錯的 C/C++。
+
+### OpenBMC 對照
+OpenBMC 裡 driver 或 low-level utility 同樣依賴這些基礎；MCU 面試只是把限制條件更嚴格。
+
+### 最小練習
+每天一題 bitwise + 一題 pointer trace，手算後再用編譯器驗證。
+
+### 常見卡點
+只靠 IDE 自動補全，不手推記憶體與位元變化。
+
+### 零基礎閱讀順序
+1. [01-bitwise-operations.md](01-bitwise-operations.md)
+2. [02-pointers-and-function-pointers.md](02-pointers-and-function-pointers.md)
+3. [03-volatile-const-static-inline.md](03-volatile-const-static-inline.md)
+4. [04-memory-layout-and-alignment.md](04-memory-layout-and-alignment.md)
+5. [05-data-structures-ringbuffer.md](05-data-structures-ringbuffer.md)
+6. [06-memory-operations-whiteboard.md](06-memory-operations-whiteboard.md)
+7. [07-undefined-behavior.md](07-undefined-behavior.md)
+8. [QA-notes.md](QA-notes.md)
+
+### 建議花法
+- 先把 01~03 讀懂（約 2 小時），這三篇是後面所有題目的地基
+- 04/06/07 屬於進階排錯向，可在第一輪先看「常見卡點」後再回來深讀
+- 每日 20 分鐘白板練習：位元題 + 指標題各 1 題
+
 ## 本模組架構
 
 | 檔案 | 主題 | 說明 |

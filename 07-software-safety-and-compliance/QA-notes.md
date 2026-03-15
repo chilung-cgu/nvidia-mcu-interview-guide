@@ -1,5 +1,37 @@
 # Module 07：綜合面試題 — 軟體品質與安全規範
 
+## 零基礎入口
+
+### 先備知識
+
+- 先看過 MISRA 與 Ada/SPARK 兩篇主文。
+- 會把答案拆成：問題辨識 → 風險等級 → 改善方案。
+- 了解 safety/security/compliance 三者有重疊但不相同。
+
+### 白話版
+
+這份 QA 在訓練你「像 reviewer 一樣思考」。面試官要看的是：你能不能迅速指出高風險點，並提出可執行、可驗證的修正計畫。
+
+### OpenBMC 對照
+
+- 可結合你在 OpenBMC CI、code review、測試覆蓋率治理上的經驗。
+- 回答時可提「規則落地」：lint gate、review checklist、failure escalation。
+
+### 最小練習
+
+1. 對 Q1 寫一個三欄表：違規點 / 風險 / 修正策略。
+2. 對 Q2 練習 90 秒回答，至少包含一個可形式化驗證的 ERoT 子系統。
+3. 每題最後補一句「如何在團隊流程中避免再犯」。
+
+### 常見卡點
+
+- 只講理論，不提工程流程與交付節奏。
+- 風險描述過於籠統（例如只說「不安全」）。
+- 缺少驗證閉環：修正後如何證明有效。
+
+> ⚠️ 進階補充：下方完整題解偏向資深審查視角，初學先建立風險分類框架再展開。
+
+
 > 以下題目整合 MISRA C、Ada/Spark 背後的哲學、以及安全關鍵軟體的開發實務。
 
 ---
@@ -27,7 +59,7 @@ void process_mctp_packet(char *buf, int len) {
 ```
 問題列表：
 
-1. Buffer Overflow (MISRA Rule 21.17, 嚴重！)：
+1. Buffer Overflow（對應 MISRA 的邊界安全規則，嚴重！）：
    len 沒有檢查 → 如果 len > 64 → 堆疊溢位
    修正：if (len <= 0 || len > sizeof(temp)) return;
 
@@ -36,11 +68,11 @@ void process_mctp_packet(char *buf, int len) {
    如果 len < 0 → 被解釋為極大的正數 → 更嚴重的溢位
    修正：改為 size_t len 或在入口檢查 len >= 0
 
-3. 缺少 NULL 指標檢查 (MISRA Rule 4.1 精神)：
+3. 缺少 NULL 指標檢查（對應 MISRA 防禦式設計精神）：
    buf 可能為 NULL
    修正：if (buf == NULL) return;
 
-4. Magic Number (MISRA Rule 7.1/2 精神)：
+4. Magic Number（對應 MISRA 可讀性/可維護性精神）：
    4, 5, 1, 5 都是 magic number
    修正：使用 #define MCTP_MSG_TYPE_OFFSET 4 等常數
 
@@ -48,7 +80,7 @@ void process_mctp_packet(char *buf, int len) {
    如果 msg_type 不是 1 也不是 5 → 靜默忽略
    修正：else { log_unknown_type(msg_type); }
 
-6. 使用 char 而不是 uint8_t (MISRA Rule 10.1)：
+6. 使用 char 而不是 uint8_t（對應 MISRA 型別一致性精神）：
    char 的有號/無號在不同平台上不同
    修正：使用 uint8_t
 
@@ -97,12 +129,12 @@ void process_mctp_packet(const uint8_t *buf, size_t len) {
 ```
 形式驗證 vs 傳統測試：
   - 測試：證明「在這幾個輸入下程式行為正確」→ 有限覆蓋
-  - 形式驗證：證明「在所有可能輸入下程式行為正確」→ 數學保證
+  - 形式驗證：在明確模型與前提下，證明某些性質對所有狀態成立
 
 在 ERoT 中值得形式驗證的部分：
 
-1. Boot ROM 的簽章驗證邏輯（~500 行 C）
-   → 不可更新 + 安全核心 → 必須無 Bug
+1. Boot ROM 的簽章驗證邏輯（約數百行 C，視平台而定）
+   → 不可更新或更新成本極高 + 安全核心 → 優先追求高保證
 
 2. MCTP 碎片重組的邊界檢查
    → 直接面對外部輸入 → Buffer Overflow 是首要威脅
@@ -111,6 +143,9 @@ void process_mctp_packet(const uint8_t *buf, size_t len) {
    → 錯誤的權限設定 = 被保護韌體可被竄改
 
 工具：CBMC (C Bounded Model Checker)、Frama-C、KLEE
+
+⚠️ 待查證：Boot ROM 代碼量與是否可更新屬平台細節，需以實際 SoC 設計資料為準。  
+待補來源：晶片安全架構文件、Boot ROM 更新策略文件。
 ```
 
 ### 優秀回答 (95 分)

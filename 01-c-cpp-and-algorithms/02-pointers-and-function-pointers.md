@@ -4,6 +4,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+記憶體位址概念、函式宣告語法。
+
+### 白話版
+指標是 MCU 的日常工具；函式指標常用於 callback table/state machine dispatch。
+
+### OpenBMC 對照
+OpenBMC event callback 與 sdbusplus handler 可對照函式指標設計思路。
+
+### 最小練習
+寫一個 `ops` 結構，含 2 個函式指標（init/read），在 main 中動態切換實作。
+
+### 常見卡點
+宣告讀不懂導致型別不匹配，或忘記檢查 NULL callback。
+
 ## 1. 指標的本質
 
 ```

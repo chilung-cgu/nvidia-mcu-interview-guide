@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+同步/非同步傳輸概念，知道 full-duplex。
+
+### 白話版
+SPI 適合高速短距離、UART 適合簡單序列通訊；選型重點在 pin 成本與容錯。
+
+### OpenBMC 對照
+OpenBMC debug console 常是 UART；某些外設 flash/sensor 透過 SPI。
+
+### 最小練習
+各寫一張表：SPI 與 UART 的優點、缺點、典型故障模式。
+
+### 常見卡點
+只比較速度，不比較 framing、clock dependency、線材噪聲容忍度。
+
 ## 1. SPI (Serial Peripheral Interface)
 
 ### 連接架構
@@ -62,6 +80,9 @@ Data:  ───╱D7 ╲╱D6 ╲╱D5 ╲
 
 > **面試關鍵**：你必須能說出「Mode 0 是 CPOL=0, CPHA=0，在 SCLK 上升沿取樣」。
 > 不同的 SPI Slave 裝置要求不同的 Mode，設錯會讀到全是 0xFF 或亂碼。
+
+> ⚠️ **進階補充**：SPI 是 full-duplex。即使你只想「讀」，Master 仍需送出 dummy byte 產生時鐘；
+> 即使你只想「寫」，也可能同時收到無效回傳資料，driver 必須明確丟棄或檢查。
 
 ### SPI vs I2C 比較
 
@@ -129,8 +150,13 @@ UART 沒有共用 Clock（不像 SPI 有 SCLK），
 如果時鐘源不精確（例如使用內部 RC 振盪器而非外部晶振），
 實際波特率會偏離目標值。
 
-一般規則：波特率誤差 < 2% 可以通訊，> 3% 就會出錯。
-這就是為什麼高速 UART 通訊通常需要外部晶振。
+常見工程經驗：總誤差（TX+RX）若超過幾個百分點，通訊錯誤率會明顯升高。
+這就是為什麼高速 UART 通訊通常需要外部晶振或更精準時鐘源。
+
+> ⚠️ 待查證：可容忍誤差（例如 ±2% / ±3%）與 oversampling 設定、資料位數、
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> parity、線材品質、收發器實作都有關。請以目標 MCU UART 章節（關鍵字：`baud rate tolerance`,
+> `oversampling`, `receiver sampling`）與對端裝置 datasheet 為準。
 ```
 
 ---

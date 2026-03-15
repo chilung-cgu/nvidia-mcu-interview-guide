@@ -1,9 +1,30 @@
 # Platform Firmware Resilience (PFR) — 平台韌體防禦
 
-> PFR 是 NIST SP 800-193 定義的框架，ERoT 就是 PFR 的「執行者」。
+> PFR 可對照 NIST SP 800-193 的框架；ERoT 常被用作該框架在平台韌體上的主要執行者之一。
 > 面試時提到 PFR 的三支柱（Protect / Detect / Recover）能立即展現你的系統安全知識深度。
 
 ---
+
+
+## 零基礎入口
+
+### 先備知識
+secure boot、update rollback、故障復原概念。
+
+### 白話版
+PFR 是在攻擊或損毀後仍能恢復可信狀態，重點在偵測+復原閉環。
+
+### OpenBMC 對照
+OpenBMC 韌體更新機制中的 A/B bank 與 rollback policy 可作為 PFR 的實作對照。
+
+### 最小練習
+列出三種韌體損毀情境，分別給偵測點與復原動作。
+
+### 常見卡點
+只有備援映像，卻沒有完整的觸發條件與驗證流程。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
 
 ## 1. NIST SP 800-193 概述
 
@@ -76,7 +97,7 @@ ERoT 作為 SPI Flash 的「守門人」：
 // ERoT Flash 存取控制的概念實作
 
 typedef enum {
-    FLASH_REGION_BOOTLOADER,   // 永遠寫保護
+    FLASH_REGION_BOOTLOADER,   // 量產常設為長期寫保護（依策略可調）
     FLASH_REGION_APP_PRIMARY,  // 只有 Authenticated Update 可寫
     FLASH_REGION_APP_BACKUP,   // 只有 Authenticated Update 可寫
     FLASH_REGION_CONFIG,       // ERoT 可寫（配置資料）
@@ -146,7 +167,10 @@ void runtime_integrity_check_task(void *param) {
         }
 
         // 掃描間隔：需要在「偵測速度」和「CPU 使用率」之間權衡
-        // 典型值：每 30 秒到 5 分鐘掃描一次
+        // 常見設定：每 30 秒到 5 分鐘掃描一次（依風險與功耗策略調整）。
+
+> ⚠️ 待查證：掃描週期與啟動時間均為情境示意。
+> 待補來源：平台安全策略文件與量測紀錄
         vTaskDelay(pdMS_TO_TICKS(SCAN_INTERVAL_MS));
     }
 }
@@ -172,17 +196,17 @@ void runtime_integrity_check_task(void *param) {
 
 Power Sequencing 時序：
   t=0ms    ERoT 上電
-  t=50ms   ERoT 完成自身 Secure Boot
-  t=100ms  ERoT 讀取並驗證 GPU SPI Flash
-  t=300ms  驗證通過 → 釋放 GPU Reset
-  t=300ms  GPU 開始啟動（使用已被驗證的韌體）
+  t=50ms   ERoT 完成自身 Secure Boot（示意）
+  t=100ms  ERoT 讀取並驗證 GPU SPI Flash（示意）
+  t=300ms  驗證通過 → 釋放 GPU Reset（示意）
+  t=300ms  GPU 開始啟動（示意）
 ```
 
 ### 3.3 Security Event Logging（安全事件日誌）
 
 ```c
 // 安全日誌必須滿足以下要求：
-// 1. Append-only：只能追加，不能修改或刪除
+// 1. Append-only：設計上只允許追加，不允許原地修改
 // 2. Authenticated：每筆記錄都有 HMAC 保護
 // 3. Persistent：儲存在非揮發性記憶體中
 // 4. Reportable：可透過 SPDM/PLDM 回報給 BMC

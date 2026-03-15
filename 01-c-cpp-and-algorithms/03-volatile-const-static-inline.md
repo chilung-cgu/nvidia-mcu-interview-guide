@@ -5,19 +5,37 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+知道 compiler optimization 的基本概念。
+
+### 白話版
+`volatile` 是告訴編譯器「這值可能被硬體/ISR 改變」；`const/static/inline` 則是控制可見性與成本。
+
+### OpenBMC 對照
+OpenBMC user-space 少用 `volatile`；MCU 讀寫 memory-mapped register 時若不用會出大事。
+
+### 最小練習
+建立一個模擬 register 變數，比較有無 `volatile` 時迴圈讀值行為。
+
+### 常見卡點
+把 `volatile` 當 thread-safe 保證（它不是）。
+
 ## 1. `volatile` — 禁止編譯器優化
 
 ```c
 // 沒有 volatile — 編譯器可能的優化結果
 uint32_t *reg = (uint32_t *)0x40021000;
-while (*reg & 0x01 == 0);
+while (((*reg) & 0x01U) == 0U);
 // 編譯器可能優化為：
 //   tmp = *reg;              ← 只讀一次
 //   while (tmp & 0x01 == 0); ← 變成死迴圈
 
 // 有 volatile — 每次都從記憶體重新讀取
 volatile uint32_t *reg = (volatile uint32_t *)0x40021000;
-while (*reg & 0x01 == 0);    // 每次迭代都會產生 LDR 指令
+while (((*reg) & 0x01U) == 0U);    // 每次迭代都會產生 LDR 指令
 ```
 
 **反直覺知識點：`volatile` 是雙向的**
@@ -26,13 +44,15 @@ while (*reg & 0x01 == 0);    // 每次迭代都會產生 LDR 指令
 volatile uint32_t *ctrl_reg = (volatile uint32_t *)0x40020000;
 
 // 不只是「讀的時候不能暫存」
-// 「寫的時候也不能省略或重排」
+// 「寫的時候也不能省略」
 *ctrl_reg = 0x01;   // ← 必須真的寫入硬體
-*ctrl_reg = 0x02;   // ← 不能被編譯器優化掉（硬體可能需要兩次寫入的順序）
+*ctrl_reg = 0x02;   // ← volatile write 對另一個 volatile write 的順序必須保留
 ```
 
 > **⚠️ 進階硬體警告：Memory Barrier (記憶體屏障)**
-> `volatile` 只能防止**編譯器優化**（確保產生 Load/Store 指令），但**絕對不能**防止 **CPU 指令重排 (Instruction Reordering)** 或 **Out-of-order execution**。
+> `volatile` 只能防止**編譯器優化**（確保產生 Load/Store 指令），但它不是跨核心/跨匯流排同步機制。
+> 對單核 Cortex-M 來說，重點通常是「編譯器重排」與「周邊寫入何時對外可見」；
+> 當你在設定 DMA、快取、或需要嚴格裝置存取順序時，仍應搭配 Memory Barrier。
 > 在多核系統（SMP）或設定 DMA、硬體周邊時，如果指令執行的硬體順序至關重要，必須配合 ARM 的 Memory Barrier 指令：
 > - `DMB()` (Data Memory Barrier)：確保前面的記憶體存取都完成後，才執行後面的記憶體存取。
 > - `DSB()` (Data Synchronization Barrier)：比 DMB 更嚴格，確保前面的記憶體存取完成後，才執行後續的**任何指令**。

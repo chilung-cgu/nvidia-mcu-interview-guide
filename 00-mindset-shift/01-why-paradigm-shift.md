@@ -4,6 +4,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+知道 process/thread 差別、懂基本硬體中斷概念。
+
+### 白話版
+在 Linux 可把問題交給 OS；在 MCU 常常你就是 OS。你要自己決定排程、錯誤復原、資源分配。
+
+### OpenBMC 對照
+把 OpenBMC 的 daemon 架構對應成 MCU 的 task + ISR：功能不變，但時間保證方式完全不同。
+
+### 最小練習
+挑一個你熟悉的 daemon（如 sensor service），寫出 MCU 版本會拆成哪些 ISR 與 main loop 任務。
+
+### 常見卡點
+以為「縮小版 Linux」就能直接套用到 MCU，導致設計過重。
+
 ## 1. Linux 世界 vs MCU 世界
 
 你過去在 OpenBMC 的工作本質是 **Linux Application / System Integration**：

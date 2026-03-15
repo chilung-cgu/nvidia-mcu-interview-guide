@@ -5,19 +5,44 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+I2C 基礎、push-pull/open-drain 差異。
+
+### 白話版
+I3C 是 I2C 的現代化版本：更快、可動態位址、支援 in-band interrupt。
+
+### OpenBMC 對照
+在新平台 OpenBMC 中，I3C 常用於高速管理感測器，設計上要兼容舊 I2C 裝置。
+
+### 最小練習
+列出 I2C 與 I3C 在 addressing、speed、interrupt 機制的三項差異。
+
+### 常見卡點
+把 I3C 當成「只是更快 I2C」，忽略 CCC/IBI 流程。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. I3C vs I2C 核心差異
 
 | 特性 | I2C | I3C |
 |------|-----|-----|
 | **線路** | SCL + SDA (Open-Drain) | SCL + SDA (Push-Pull + Open-Drain 混合) |
-| **速率** | 100K / 400K / 1M Hz | SDR: 12.5 MHz, HDR: 最高 100 MHz |
+| **速率** | 100K / 400K / 1M Hz | SDR 常見可到 12.5 MHz；HDR 依模式而定 |
 | **定址** | 7-bit 靜態 (硬體設定) | 7-bit **動態分配** (DAA) |
 | **中斷通知** | 需要額外的 IRQ pin | **In-Band Interrupt (IBI)** — 不需額外線 |
 | **Hot-Join** | 不支援 | 支援（裝置可在執行時加入匯流排） |
-| **向後相容** | - | **完全相容 I2C Slave** |
+| **向後相容** | - | 可與部分 Legacy I2C 裝置共存（有條件） |
 | **供電** | 無標準 | 支援 (可選) |
-| **CRC** | SMBus PEC (可選) | 強制 Parity + CRC |
+| **資料保護** | SMBus PEC (可選) | SDR 以 parity/協定機制為主，部分 HDR 模式有額外保護 |
 | **廣播** | 無 | Common Command Code (CCC) |
+
+> ⚠️ 待查證：I3C 各模式最高速率與資料保護細節需以 MIPI I3C Basic / I3C 規範版本為準。  
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> 建議查閱關鍵字：`SDR`, `HDR-DDR`, `HDR-TSP`, `Backward Compatibility`, `Error Detection`。
 
 ---
 
@@ -44,7 +69,7 @@ I3C IBI：Slave 透過 SDA 線發送中斷
 2. Slave 將 SDA 拉低，發起 Start Condition
 3. Slave 發送自己的動態位址 + IBI 數據
 4. Master 決定是否 ACK（接受）或 NACK（拒絕）
-5. ACK 後 Slave 可以傳送 IBI Payload（最多 4 bytes）
+5. ACK 後 Slave 可以傳送 IBI Payload（長度依裝置能力與協定限制）
 
 > **對 NVIDIA MCU 的意義**：GPU 模組上有大量 Sensor（溫度、電壓、電流）。
 > 傳統 I2C 架構需要每個 Sensor 一條 IRQ 線，或者 Master 定期輪詢。
@@ -108,7 +133,7 @@ I3C Bus
 └──────────────────────────────────────────┘
 ```
 
-> **實務考量**：I3C 向後相容 I2C，但混合匯流排上的 I2C Slave 不支援 IBI 和 DAA。
+> **實務考量**：I3C 可與 Legacy I2C 共存，但混合匯流排上的 I2C Slave 不支援 IBI 和 DAA。
 > Master 需要維護兩份設備清單：I3C 設備（動態位址）和 Legacy I2C 設備（靜態位址）。
 
 ---
@@ -146,8 +171,8 @@ ERoT MCU (I3C Master)
 > 優勢：
 > 1. **減少佈線**：在 GPU 模組這種高密度 PCB 上，每少一條線就多一分設計彈性
 > 2. **可擴展**：不管有多少 Slave，都使用同一條 SDA 線通知中斷
-> 3. **帶 Payload**：IBI 可以附帶最多 4 bytes 的 Mandatory Data Byte，
->    Master 不需要再發起讀取就能知道中斷原因（例如：哪個 Sensor 超過閾值）
+> 3. **帶 Payload**：IBI 可攜帶事件資料，
+>    Master 有機會不必再額外讀取就先做快速判斷（長度上限以規範與裝置實作為準）
 > 4. **優先級**：Master 可以根據 Slave 的動態位址決定 IBI 的優先級」
 
 ### Q2：I3C 的 DAA (Dynamic Address Assignment) 怎麼運作？解決了 I2C 的什麼問題？
@@ -172,13 +197,17 @@ ERoT MCU (I3C Master)
 
 > 「主要注意四點：
 >
-> 1. **速率降級**：I2C Slave 使用 Open-Drain，最高只支援 400kHz (FM) 或 1MHz (FM+)。
->    當匯流排上有 I2C Slave 時，SCL 不能用 Push-Pull 高速模式，需要降速。
+> 1. **速率與時序限制**：Legacy I2C 裝置通常只能跑 I2C 模式（例如 100k/400k/1MHz）。
+>    混合匯流排時，主控器需確保對 Legacy 裝置的傳輸符合 I2C 電氣/時序要求。
 >
 > 2. **位址管理**：I3C 設備用 DAA 分配動態位址，I2C 設備用靜態位址。
 >    Master 的 Device Table 要維護兩種設備。
 >
 > 3. **IBI 支援**：I2C Slave 不支援 IBI，如果需要異步通知，仍然需要傳統 IRQ pin。
 >
-> 4. **CCC 影響**：廣播型 CCC 會被所有設備接收，但 I2C Slave 不會理解 CCC，
->    可能造成困惑。Master 需要確保不會對 I2C Slave 造成副作用。」
+> 4. **CCC 與共存策略**：CCC 是 I3C 裝置語意，Legacy I2C 不解析 CCC。
+>    主控器必須依控制器能力選擇正確傳輸型態，避免 legacy 裝置誤判 bus 狀態。」
+
+> ⚠️ 待查證：混合匯流排在特定控制器上的限制（例如是否支援 clock stretching、HDR 模式可否與 Legacy 裝置並存）
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> 必須查目標 MCU 的 I3C Controller 章節與 MIPI I3C spec 的 `Mixed Bus` 相關段落。

@@ -1,15 +1,36 @@
 # Deadlock 預防與分析
 
 > Deadlock 是多 Task 系統中最難除錯的問題之一。
-> 在 MCU 的 RTOS 環境中，Deadlock 會讓整個系統掛死（只能靠 Watchdog Reset）。
+> 在 MCU 的 RTOS 環境中，Deadlock 可能讓系統長時間無進展；若缺少復原機制，常見做法是依賴 Watchdog Reset。
 
 ---
+
+
+## 零基礎入口
+
+### 先備知識
+知道 deadlock 四條件、鎖順序概念。
+
+### 白話版
+預防 deadlock 最有效做法是設計期限制資源取得順序，不是事後抓 log。
+
+### OpenBMC 對照
+OpenBMC 跨 service 互鎖也有同型問題；RTOS 只是更容易在現場直接當機。
+
+### 最小練習
+定義兩把鎖的全域順序規範，改寫一段可能死鎖的流程。
+
+### 常見卡點
+缺少 timeout 與 rollback 路徑。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
 
 ## 1. Deadlock 定義
 
 ```
 Deadlock：兩個或多個 Task 互相等待對方釋放資源，
-導致所有相關 Task 永遠無法繼續執行。
+導致相關 Task 在當前條件下持續等待，系統無法前進。
 ```
 
 ### 經典情境：兩個 Task，兩個 Mutex
@@ -46,7 +67,7 @@ xSemaphoreTake(mutex_2, MAX); ←→    xSemaphoreTake(mutex_1, MAX);
 
 ```c
 // 規定所有 Task 必須按照相同的順序取得 Mutex
-// 例：永遠先取 mutex_1，再取 mutex_2
+// 例：規範一律先取 mutex_1，再取 mutex_2
 
 // Task A（正確）
 xSemaphoreTake(mutex_1, MAX);
@@ -62,11 +83,11 @@ xSemaphoreTake(mutex_2, MAX);
 xSemaphoreGive(mutex_2);
 xSemaphoreGive(mutex_1);
 
-// → 不會形成 Circular Wait，Deadlock 不可能發生
+// → 在所有路徑都遵守規範時，可大幅降低 Circular Wait 風險
 ```
 
 > **最實用的防止方法**：在整個系統中定義一個全域的 Mutex 取得順序（Lock Hierarchy），
-> 所有 Task 都必須遵守。
+> 所有 Task 都應遵守，並搭配 code review / 靜態檢查。
 
 ### 策略二：打破 Hold and Wait — 超時機制
 
@@ -85,7 +106,7 @@ if (xSemaphoreTake(mutex_2, pdMS_TO_TICKS(100)) != pdTRUE) {
 ```c
 // 用一個「管理 Mutex」保護取得多個資源的操作
 xSemaphoreTake(resource_manager_mutex, MAX);
-xSemaphoreTake(mutex_1, MAX);   // 保證已取得 → 不會 Hold-and-Wait
+xSemaphoreTake(mutex_1, MAX);   // 先取得第一把鎖，再嘗試第二把鎖
 xSemaphoreTake(mutex_2, MAX);
 xSemaphoreGive(resource_manager_mutex);
 
@@ -110,7 +131,7 @@ void resource_manager_task(void *param) {
     }
 }
 // → 不存在多個 Task 競爭同一資源的情況
-// → Deadlock 不可能發生
+// → 可從架構上降低 Deadlock 風險（仍需驗證例外路徑）
 ```
 
 ---

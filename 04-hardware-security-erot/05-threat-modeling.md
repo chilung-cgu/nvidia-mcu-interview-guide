@@ -6,6 +6,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+資產/攻擊面/信任邊界基本概念。
+
+### 白話版
+Threat modeling 是先畫地圖再談防禦，避免「看到漏洞才補」。
+
+### OpenBMC 對照
+OpenBMC 可用 STRIDE 分析 DBus API、update channel、host-BMC 通道風險。
+
+### 最小練習
+挑一個元件做最小 STRIDE 表（每類至少 1 個威脅與緩解）。
+
+### 常見卡點
+把威脅列表當 checklist，沒連到實際架構與資產價值。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. STRIDE 威脅模型
 
 ### 1.1 六大威脅類型
@@ -279,7 +300,7 @@ E (Elevation of Privilege): MCTP 碎片重組的 Buffer Overflow
 除了介面分析，我還會按照攻擊者能力分層：
 
 1. 純網路攻擊者（Remote）：
-   - 只能透過 BMC → MCTP → ERoT 的路徑攻擊
+   - 主要攻擊面常見於 BMC → MCTP → ERoT 路徑（仍需評估供應鏈與實體側通道）。
    - 最大威脅：SPDM/PLDM 解析器的 Buffer Overflow
    - 防禦重點：Input Validation、Fuzzing 測試
 

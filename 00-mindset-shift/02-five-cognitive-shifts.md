@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+熟悉 function call、global state、基本除錯流程。
+
+### 白話版
+五個轉換可以想成：從「可用」到「可預測」、從「平均」到「最壞情況」、從「功能導向」到「風險導向」。
+
+### OpenBMC 對照
+OpenBMC 常看 journalctl 追問題；MCU 要先能在無完整 log 下，用狀態機與事件碼還原現場。
+
+### 最小練習
+針對五個轉換各寫一個你過去專案中的反例與修正作法。
+
+### 常見卡點
+只記口號不落地，無法在白板題說出具體 trade-off。
+
 ## 1. 從「資源充足」到「每個 Byte 都珍貴」
 
 **Linux 思維**：需要 buffer？`malloc(4096)` 就好，不夠再加。String 用 `std::string`，容器用 `std::vector`。
@@ -13,7 +31,7 @@
 
 ```c
 // 錯誤：在 MCU 上動態配置記憶體
-char *buf = malloc(256);  // ← 嚴禁！碎片化、不確定性
+char *buf = malloc(256);  // ← 高風險：碎片化 + 執行時間不可預測（許多韌體團隊會禁用）
 
 // 正確：所有 buffer 預先靜態配置
 static uint8_t rx_buffer[64];  // ← 編譯期就確定大小
@@ -23,7 +41,7 @@ static uint8_t tx_buffer[64];
 **關鍵原則**：
 - 所有記憶體在 **編譯期** 靜態分配（`static` 或全域變數）
 - Stack 大小固定且有限（通常 1KB ~ 4KB per task），遞迴深度必須嚴格控制
-- 絕對禁止 `malloc`/`free`（MISRA C Rule 21.3）
+- 多數韌體/安全關鍵規範會避免或禁止 `malloc`/`free`（MISRA C:2012 Rule 21.3 為 Required；若需使用，必須有明確的 allocation 策略與可證明的上界）
 - 每個資料結構都要計算其精確的 RAM 佔用量
 
 ---

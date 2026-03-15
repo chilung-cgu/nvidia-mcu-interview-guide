@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+stack register 概念、ISR entry/exit 基礎。
+
+### 白話版
+Context switch 是 RTOS 的「換手成本」，太頻繁會吃掉即時性。
+
+### OpenBMC 對照
+OpenBMC process switch 成本較高但由 OS 管；MCU 需你親自評估切換頻率。
+
+### 最小練習
+量測（或估算）一次 context switch 週期數，換算最大可接受切換頻率。
+
+### 常見卡點
+建立太多細碎 task，讓切換成本大於工作本身。
+
 ## 1. Context Switch 的本質
 
 ```
@@ -127,7 +145,10 @@ PendSV_Handler:
 | 含 FPU context | **+~40** | **+~240 ns** |
 
 > **對比 Linux**：Linux 的 Context Switch 通常需要 1-10 μs（含 TLB flush、Cache 影響）。
-> RTOS 快 10-100 倍，這就是 Real-time 系統可以保證 μs 級回應的原因。
+> 在特定 MCU/工作負載下，RTOS context switch 可能比 Linux 輕量許多；但是否達到 μs 級回應，仍取決於 ISR 長度、臨界區、快取與匯流排壅塞等條件。
+
+> ⚠️ 待查證：上表 cycle/ns 與 Linux 對比屬估算值，會因 CPU、編譯器、是否開啟 FPU lazy stacking 而大幅變動。
+> 待補來源：實機 benchmark（同一平台、同一編譯選項）
 
 ---
 

@@ -1,5 +1,37 @@
 # Module 06：綜合面試題 — DGX 系統架構與 MCU 角色
 
+## 零基礎入口
+
+### 先備知識
+
+- 先讀完本模組兩篇主文，至少能說出 DGX 拓樸與 BMC/ERoT 分工。
+- 會用 STAR 或「情境→判斷→決策→結果」來回答情境題。
+- 了解 degraded mode 與 fail-safe 的差異。
+
+### 白話版
+
+這份 QA 不是背答案，而是練你在壓力下「結構化講清楚」。每題都在測三件事：你是否懂系統、是否會權衡風險、是否能讓非該領域面試官聽懂。
+
+### OpenBMC 對照
+
+- 可用 OpenBMC 的 state manager、event log、health policy 當你的落地例子。
+- 回答時可補一句：策略會透過 BMC policy 配置，並在 log 中保留可追溯證據。
+
+### 最小練習
+
+1. 挑 Q1 與 Q2 各做一次 90 秒口答。
+2. 錄音回放，檢查有沒有清楚說出「決策依據」。
+3. 把每題答案壓縮成 3 句版本，訓練時間不足時的精簡表達。
+
+### 常見卡點
+
+- 一開始就鑽協定細節，忽略題目其實在考決策邏輯。
+- 沒有 trade-off（安全、可用性、維運成本）就直接下結論。
+- 舉例太抽象，沒提到可操作的監控/告警/回復機制。
+
+> ⚠️ 進階補充：下方題解包含高密度策略權衡，建議先練短答版再進入完整版。
+
+
 > 以下題目考察你對 DGX 平台中 MCU/ERoT 角色的系統性理解。
 
 ---
@@ -43,17 +75,17 @@
 4. 企業環境的考量：
    - Kubernetes / SLURM 等 Job Scheduler 需要知道 GPU 數量變化
    - BMC 透過 Redfish 更新 GPU 狀態 → Orchestrator 自動調整
-   - 某些 AI 訓練任務必須用全部 8 顆 GPU → 該 Node 整台移出調度
+   - 某些 AI 訓練任務可能需要完整 8-GPU 拓樸 → 該 Node 可能暫時移出調度
 
 5. 安全與合規：
    - 在某些合規環境（金融/政府），Attestation 失敗的 Node
      不只是移出調度，還需要實體隔離和安全審計
-   - 所有 Attestation 記錄必須保留供稽核
+   - Attestation 記錄通常需要依組織政策保留供稽核
 
 6. OpenBMC 端的實作：
    - BMC 的 attestation-manager 服務管理所有 ERoT 的狀態
    - 透過 D-Bus Property 暴露每個 ERoT 的 Attestation 結果
-   - Redfish 的 ComponentIntegrity Resource（OEM 擴展）呈現給上層
+   - Redfish 的完整性狀態（可能透過標準或 OEM 擴展）呈現給上層
 ```
 
 ---
@@ -92,7 +124,7 @@
 ## 面試準備 Checklist
 
 - [ ] 能畫出 DGX 系統中 MCU/ERoT 的分佈圖（GPU、NVSwitch、NIC、Baseboard）
-- [ ] 能說出一台 DGX 大約有多少個 ERoT（~15 個）
+- [ ] 能說出一台高階 DGX 可能有十幾個 ERoT（常見口語估算 ~15，依 SKU 變動）
 - [ ] 能解釋 BMC 和 ERoT 的職責劃分（管理者 vs 保鑣）
 - [ ] 能描述 Power Sequencing 中 ERoT 的角色（先啟動 → 驗證 → 釋放 Reset）
 - [ ] 能解釋 ERoT 和 BMC 開機時間不同步帶來的安全考量

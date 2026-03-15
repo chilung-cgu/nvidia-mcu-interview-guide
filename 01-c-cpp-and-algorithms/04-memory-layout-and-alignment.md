@@ -4,6 +4,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+struct、padding 基本概念；知道 sizeof。
+
+### 白話版
+記憶體佈局決定效能與 ABI，相同欄位順序不同就可能影響傳輸封包與 DMA。
+
+### OpenBMC 對照
+OpenBMC 與 BMC firmware 溝通時也要注意 packed/alignment，否則資料解碼錯位。
+
+### 最小練習
+寫兩個 struct（不同欄位排序），比較 `sizeof` 與 offset。
+
+### 常見卡點
+誤用 `__attribute__((packed))` 導致未對齊存取成本上升或 fault。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. Cortex-M 典型記憶體映射
 
 ```
@@ -88,12 +109,18 @@ void Reset_Handler(void) {
 
 ## 4. 對齊規則
 
-ARM Cortex-M 處理器要求資料存取必須 **自然對齊 (Naturally Aligned)**：
+ARM Cortex-M 對「不對齊存取」的容忍度會因核心版本與設定而異，基礎原則仍是盡量維持 **自然對齊 (Naturally Aligned)**：
 - `uint8_t` → 任何位址都可以
 - `uint16_t` → 位址必須是 2 的倍數
 - `uint32_t` → 位址必須是 4 的倍數
 
-不對齊的存取在 Cortex-M0 上會觸發 **Hard Fault**，在 Cortex-M3/M4 上可以工作但 **效能下降**。
+在 Cortex-M0/M0+ 上，未對齊 halfword/word 存取通常會觸發 Fault；在 Cortex-M3/M4/M33 上多數情況可由硬體處理，
+但可能造成額外週期，且若設定 `UNALIGN_TRP=1` 仍可能觸發 UsageFault。
+
+> ⚠️ 待查證：不同廠商 MCU 對未對齊存取的實際行為可能受 AHB/APB bridge、匯流排寬度與 `CCR.UNALIGN_TRP` 設定影響。  
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> 建議查閱：ARMv6-M/ARMv7-M/ARMv8-M Architecture Reference Manual，關鍵字 `unaligned access`, `UNALIGN_TRP`；
+> 以及目標晶片 Reference Manual 的「System Control Block / Configuration and Control Register」章節。
 
 ---
 
@@ -137,7 +164,7 @@ typedef struct __attribute__((packed)) {
 // sizeof = 7 bytes（沒有任何 padding）
 
 // ⚠️ 陷阱：packed struct 的成員存取可能觸發 unaligned access
-// 在 Cortex-M0 上可能 Hard Fault
+// 在部分 Cortex-M 與匯流排配置下可能 Fault，或至少造成效能下降
 // 安全做法：使用 memcpy 來讀寫不對齊的欄位
 uint32_t get_seq(const protocol_header_t *hdr) {
     uint32_t seq;
@@ -193,5 +220,6 @@ struct OptimizedExample {
 
 **Q：用 `__attribute__((packed))` 可以嗎？**
 
-> 「可以，但要付出代價：存取不對齊欄位在 Cortex-M0 上會 Hard Fault，
-> 即使在 M3/M4 上效能也會下降。**最佳做法是重新排列成員順序**，而不是用 packed。」
+> 「可以，但要付出代價：存取不對齊欄位在某些核心/設定會觸發 Fault，
+> 在可容忍未對齊的平台也常有效能代價。**最佳做法通常是重新排列成員順序**，
+> 只有協定 wire-format 必須逐 byte 對齊時才使用 `packed`。」

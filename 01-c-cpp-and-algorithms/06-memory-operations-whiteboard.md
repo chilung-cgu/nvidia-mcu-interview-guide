@@ -5,9 +5,32 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+會用 memcpy/memset，理解 byte-level copy。
+
+### 白話版
+白板題常考你是否知道 memory API 邊界：overlap、alignment、undefined 行為。
+
+### OpenBMC 對照
+OpenBMC 韌體更新或封包處理同樣仰賴安全的 memory 操作，錯誤會變成安全漏洞。
+
+### 最小練習
+手寫一版安全 `memmove`（處理重疊），再與 libc 行為比對。
+
+### 常見卡點
+把 `memcpy` 用在重疊區塊，測試一時過但實際執行不穩。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. `my_memcpy` — 基本版
 
 ```c
+#include <stdint.h>   // uintptr_t
+
 void *my_memcpy(void *dest, const void *src, size_t n) {
     if (dest == NULL || src == NULL) {
         return NULL;
@@ -62,6 +85,9 @@ void *my_memcpy(void *dest, const void *src, size_t n) {
     return dest;
 }
 ```
+
+> ⚠️ **進階補充**：上面是「面試教學版」。標準函式 `memcpy` 不會在 `dest/src == NULL` 時回傳錯誤碼；
+> 只要呼叫端傳入無效指標且 `n > 0`，行為就是 UB。產品程式可另外封裝 `safe_memcpy()` 做參數檢查。
 
 ---
 

@@ -6,6 +6,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+PCR/measurement 概念、nonce/challenge-response。
+
+### 白話版
+Attestation 是對外證明「我目前狀態可信」，是運行期證明，不只開機時檢查。
+
+### OpenBMC 對照
+可對照 OpenBMC remote health reporting：把量測值送到管理端做 policy 判斷。
+
+### 最小練習
+設計一個最小 attestation 流程：verifier challenge、device quote、verifier verify。
+
+### 常見卡點
+重放攻擊防護不足（忘記 nonce/時間界線）。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. 為什麼需要 Device Attestation
 
 ```
@@ -104,7 +125,10 @@ Layer 2:   Application       ← 收到 Alias Key，用於 SPDM Attestation
 > **⚠️ 面試防禦重點：Application 真的讀不到 UDS 嗎？**
 > 面試官常故意挑戰：「如果 App (Layer 2) 拿到 100% 軟體特權（例如提權漏洞），難道不能回頭去讀 UDS 嗎？」
 > 這裡的關鍵字是：**硬體暫存器的 Lock-down (Write-Once 或 Read-Lock) 機制**。
-> 當 Layer 0 完成 `CDI` 推導後，控制 UDS 讀取權限的硬體暫存器就會被立刻設定為「Lock」狀態。這種 Lock 是在**實體硬體層面**生效的，一旦鎖定，直到下次硬體 Reset 前都無法解開。因此，後續執行的 Bootloader 和 Application 即使擁有最高軟體特權，在硬體存取機制上也被絕對隔離，根本無法讀取到 UDS。
+> 當 Layer 0 完成 `CDI` 推導後，控制 UDS 讀取權限的硬體暫存器就會被立刻設定為「Lock」狀態。這種 Lock 是在**實體硬體層面**生效的，一旦鎖定，直到下次硬體 Reset 前都無法解開。因此，後續執行的 Bootloader 和 Application 即使擁有最高軟體特權，在正確啟用硬體 lock 的前提下，後續軟體層通常無法再讀取 UDS。
+
+> ⚠️ 待查證：UDS lock-down 行為取決於 SoC 安全控制器與 fuse/寄存器設計。
+> 待補來源：目標晶片 Security Reference Manual
 
 ---
 
@@ -194,7 +218,7 @@ Layer 2:   Application       ← 收到 Alias Key，用於 SPDM Attestation
       然後用 Private Key 簽署 Challenge Response 來證明自己擁有該 Key」
 
   Certificate 只包含 Public Key + 身分資訊 + 上級 CA 的簽章
-  Private Key 永遠不離開 ERoT！
+  Private Key 設計上不應離開 ERoT 的安全邊界。
 ```
 
 ---
@@ -257,7 +281,7 @@ Attestation 回答三個問題：
 3. Authenticity — 我怎麼信你？ → 數位簽章
 
 DICE 的安全性來自分層金鑰推導：
-- UDS (eFuse) 是起點，每個晶片唯一且不可讀取
+- UDS (eFuse) 通常是起點，並以裝置唯一值與硬體讀取限制作為信任根。
 - CDI = KDF(UDS, Hash(Layer 0 Code))
   → 韌體 Hash 參與推導 → 韌體被改 → CDI 改變 → Key 改變
 - 上層完成推導後抹除下層秘密 → Application 被攻破也拿不到 UDS

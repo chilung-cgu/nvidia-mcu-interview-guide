@@ -7,6 +7,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+I2C/SMBus 或 PCIe 基本傳輸概念。
+
+### 白話版
+MCTP 像管理網路的「郵差」，關注怎麼把訊息可靠送到 endpoint。
+
+### OpenBMC 對照
+OpenBMC 裝置管理常用 MCTP over SMBus/PCIe；除錯時要看 route/EID 分配。
+
+### 最小練習
+列出你平台上可能的 MCTP binding，並說明各自限制。
+
+### 常見卡點
+只記封包格式，不理解 routing 與 discovery。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. MCTP 基本概念
 
 ### 1.1 為什麼需要 MCTP
@@ -130,7 +151,10 @@ MCTP 的最大 Payload 由底層 Binding 決定：
   Binding        最大 Transport Unit (MTU)
   ─────────────────────────────────────────
   SMBus          64 bytes（受 SMBus Block Read/Write 限制）
-  I3C            最大可達 65536 bytes（但通常限制在 256~4096）
+  I3C            規格上可支援較大傳輸單元（實作常見限制在 256~4096）
+
+> ⚠️ 待查證：各 binding 的實際 MTU 受控制器/驅動/韌體實作限制，非單一固定值。
+> 待補來源：DSP0236、DSP0233 與平台驅動實測
   PCIe VDM      64-4096 bytes（取決於 TLP Max Payload Size）
 
 PLDM FW Update 的韌體 Image 可能有 MB 級 → 必須拆成多個 MCTP Fragment。
@@ -224,8 +248,8 @@ mctp_error_t mctp_receive_fragment(mctp_reassembly_ctx_t *ctx,
 
 | 特性 | SMBus (I2C) | I3C |
 |------|-------------|-----|
-| 速度 | 100-400 KHz | 12.5 MHz (SDR) |
-| MTU | 32-64 bytes | 可達 65536 bytes |
+| 速度 | 100-400 KHz（常見） | 12.5 MHz (SDR，常見上限) |
+| MTU | 32-64 bytes（常見實作） | 依實作而定（常見 256~4096 bytes） |
 | 碎片化開銷 | 高（小 MTU → 多 Fragment）| 低（大 MTU → 少 Fragment）|
 | In-Band Interrupt | 不支援 | 支援（IBI）|
 | Dynamic Addressing | 不支援 | 支援（DAA）|
@@ -401,7 +425,7 @@ OpenBMC 對照：
 
 **延伸追問**：
 - 「MCTP over I3C 和 over SMBus 在碎片化行為上有什麼差異？」
-  → I3C MTU 大，通常 SPDM/PLDM 封包不需要碎片化；
+  → I3C MTU 較大時，SPDM/PLDM 封包通常可減少碎片化；
   SMBus MTU 只有 64 bytes，幾乎每個訊息都要碎片化
 
 ---

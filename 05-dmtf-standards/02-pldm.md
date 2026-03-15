@@ -7,18 +7,39 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+知道 request/response 模型與 command code 概念。
+
+### 白話版
+PLDM 定義管理命令語意，例如 inventory、state sensor、firmware update。
+
+### OpenBMC 對照
+OpenBMC 的 PLDM daemon 會把裝置資訊轉成可管理資料模型。
+
+### 最小練習
+設計一個最小 PLDM inventory 查詢流程（request、response 欄位）。
+
+### 常見卡點
+把所有 PLDM type 混在一起，無法說明 type-specific 用途。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. PLDM Type 分類
 
 ### 1.1 PLDM 的六大 Type
 
 | Type | 名稱 | DSP 文件 | 在 ERoT 中的角色 |
 |------|------|----------|-----------------|
-| **Type 0** | PLDM Messaging / Base | DSP0240 | 版本協商、Type 支援查詢（所有 Endpoint 都實作）|
+| **Type 0** | PLDM Messaging / Base | DSP0240 | 版本協商、Type 支援查詢（多數 Endpoint 會實作 Base 命令集）|
 | **Type 1** | PLDM for SMBIOS | DSP0246 | ERoT 通常不實作 |
 | **Type 2** | PLDM for Monitoring & Control | DSP0248 | **Sensor 回報、Event、PDR**（ERoT 實作）|
 | **Type 3** | PLDM for BIOS Control | DSP0247 | ERoT 通常不實作 |
 | **Type 4** | PLDM for FRU Data | DSP0257 | 可能實作（回報 ERoT 的 FRU 資訊）|
-| **Type 5** | PLDM for Firmware Update | DSP0267 | **韌體更新核心邏輯**（ERoT 必定實作）|
+| **Type 5** | PLDM for Firmware Update | DSP0267 | **韌體更新核心邏輯**（ERoT 常見實作，依產品需求而定）|
 
 > **面試要點**：不需要記住每個 Type 的 DSP 編號，
 > 但必須知道 Type 2 (Monitoring) 和 Type 5 (FW Update) 是 ERoT 的核心。
@@ -356,7 +377,7 @@ ERoT 作為 FD 的特殊考量：
 OpenBMC 對照：
   phosphor-pldm 中的 fw_update.cpp 實作了 UA 端。
   你如果讀過這段程式碼，知道 UA 怎麼驅動狀態機，
-  就能準確描述 FD 端應該怎麼回應 — 角色互換但流程完全對稱。
+  就能準確描述 FD 端應該怎麼回應 — 角色互換但流程在概念上大致對稱（實作細節可不同）。
 ```
 
 **常見陷阱**：

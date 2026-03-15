@@ -6,6 +6,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+boot 流程、金鑰/憑證基礎、不可變儲存概念。
+
+### 白話版
+Secure Boot 是每一步都驗前一步是否可信，像接力賽交棒前先驗證身分。
+
+### OpenBMC 對照
+OpenBMC dual-image + signature 驗證可對照 secure boot failover 設計。
+
+### 最小練習
+畫出 boot chain，標記每個階段的驗證材料與失敗處置。
+
+### 常見卡點
+只講驗證成功路徑，沒定義驗證失敗後的安全狀態。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. Root of Trust (RoT) — 信任的起點
 
 ### 1.1 什麼是 Root of Trust
@@ -117,8 +138,8 @@ void boot_rom_entry(void) {
 }
 ```
 
-> **關鍵認知**：Boot ROM 程式碼在晶片製造後就**永遠無法修改**。
-> 如果 ROM code 有 Bug，這個 Bug 會存在於所有已出貨的晶片中。
+> **關鍵認知**：Boot ROM 程式碼在多數晶片上屬於出廠後不可更新（是否支援 patch 取決於 SoC 設計）。
+> 如果 ROM code 有 Bug，若無 ROM patch 或外部緩解機制，這類 Bug 可能影響已出貨晶片。
 > → 這就是為什麼 Boot ROM 必須盡可能簡單、經過嚴格形式驗證。
 
 #### Stage 1：Bootloader 驗證 Application
@@ -173,7 +194,10 @@ void bootloader_main(void) {
 │                │  │ Version          │  │  │  ← Anti-rollback 檢查
 │                │  │ Image Size       │  │  │
 │                │  │ Entry Point      │  │  │  ← 跳轉地址
-│                │  │ Public Key       │  │  │  ← 256 bytes (ECDSA P-256)
+│                │  │ Public Key       │  │  │  ← 常見為 256 bytes（依憑證/格式而異）
+
+> ⚠️ 待查證：實際 header 欄位大小與格式依產品 manifest 定義。
+> 待補來源：專案 image format 規格
 │                │  │ Firmware Digest  │  │  │  ← SHA-256 of code+data
 │                │  │ Signature        │  │  │  ← ECDSA Signature
 │                │  │ Rollback Counter │  │  │  ← Anti-rollback version
@@ -201,7 +225,7 @@ void bootloader_main(void) {
 
 ```
 漏洞場景：
-  v1.0 韌體有一個安全漏洞（如 Buffer Overflow 可提權）
+  舉例：v1.0 韌體有已知安全漏洞（如 Buffer Overflow 可提權）
   v1.1 修補了此漏洞
   攻擊者如果能「降級」到 v1.0 → 漏洞重新出現 → 攻破 ERoT
 
@@ -374,7 +398,10 @@ ROM Code 確實無法修改，這是硬體安全的根本限制。
    - 部分 MCU 支援 ROM Patch 機制：
      ROM 本身有 Hook 點，可以從 OTP 讀取 Patch 指令
      「跳過 ROM 中的第 N 條指令，改執行 OTP 中的替代指令」
-   - 但 OTP 空間極有限（可能只有幾百 bytes），只能修復少數 Bug
+   - 但 OTP 空間通常很有限（常見只有數百 bytes 等級），因此可修補範圍往往受限。
+
+> ⚠️ 待查證：OTP 容量為平台相關數值。
+> 待補來源：目標 SoC datasheet / security TRM
 ```
 
 #### 優秀回答 (95 分)
@@ -390,7 +417,7 @@ ROM Code 確實無法修改，這是硬體安全的根本限制。
 
 4. MCU 世代演進：
    - 如果是嚴重的安全漏洞（如簽章驗證繞過），
-     唯一的解法是發布新的矽晶片修訂版 (Silicon Revision)
+     在最嚴重情境下，可能需要新的矽晶片修訂版 (Silicon Revision)；實務上也會先評估 ROM patch、Bootloader 緩解與營運層補償措施。
    - 這是成本極高的決策，但在安全產品中確實發生過
    - 例如：某些 ARM TrustZone 實作的 BootROM 漏洞，
      最終透過新的晶片修訂版解決

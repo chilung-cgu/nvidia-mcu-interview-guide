@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+先完成 secure boot/attestation/threat modeling 三篇。
+
+### 白話版
+QA 目的是訓練你講出「攻擊路徑→偵測→阻擋→復原」的完整閉環。
+
+### OpenBMC 對照
+OpenBMC 安全事件回顧可改寫成 EROT 面試答案的證據。
+
+### 最小練習
+選一題「金鑰外洩怎麼辦」，回答必須包含 key rotation 與 revoke 流程。
+
+### 常見卡點
+只談 prevention，不談 detection 與 recovery。
+
 ## Q1：請設計一個完整的 ERoT Authenticated Firmware Update 流程
 
 **情境**：BMC 收到一個新的 GPU BIOS 韌體版本，需要透過 ERoT 更新 GPU 的 SPI Flash。
@@ -413,8 +431,11 @@ BMC 開機後的 Multi-Device Attestation 流程：
    - 循序 vs 平行：
      如果 8 個 ERoT 都在同一條 I3C Bus 上 → 只能循序
      如果 BMC 有多條 I3C Bus（如 2 條，每條 4 個）→ 可以平行
-     每個 SPDM 完整 Attestation 約需 200-500ms
+     每個 SPDM 完整 Attestation 常見估算約 200-500ms
      → 循序：2-4 秒；平行（2 路）：1-2 秒
+
+> ⚠️ 待查證：上述時間為容量估算，會受憑證長度、Crypto 加速、Bus 拓樸與並行策略影響。
+> 待補來源：平台量測報告（含測試條件）
 
    - Session Reuse：
      首次做完 SPDM Authentication 後，建立 Secured Session
@@ -428,6 +449,9 @@ BMC 開機後的 Multi-Device Attestation 流程：
    | BMC 等所有 Attestation 完成再放行 | ~5 秒 | 最高 |
    | BMC 放行啟動，背景做 Attestation | ~0 秒 | 中（有短暫信任空窗）|
    | 分級：先 Attest GPU，Host BIOS 延後 | ~2 秒 | 高 |
+
+> ⚠️ 待查證：表中時間為示意值，需依實際平台啟動流程與並行度重估。
+> 待補來源：Boot profiling / SPDM trace
 
    NVIDIA DGX 可能採用「分級策略」：
    安全關鍵元件（GPU ERoT）先 Attest，

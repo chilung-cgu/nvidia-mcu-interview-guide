@@ -9,6 +9,44 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+了解封包、位址、基本協定分層。
+
+### 白話版
+DMTF 模組是管理平面語言：MCTP 負責送達，PLDM/SPDM 負責內容。
+
+### OpenBMC 對照
+OpenBMC 與 host/device 管理互通常依賴這三者，面試常考分層邏輯。
+
+### 最小練習
+畫出一個例子：同一條 MCTP 通道上同時承載 PLDM 與 SPDM。
+
+### 常見卡點
+把「傳輸層」和「協定語意層」混在一起講。
+
+### 零基礎閱讀順序
+1. [01-mctp.md](01-mctp.md)
+2. [02-pldm.md](02-pldm.md)
+3. [03-spdm.md](03-spdm.md)
+4. [QA-notes.md](QA-notes.md)
+
+### 建議花法
+- 先學 MCTP（傳輸載體）再學 PLDM/SPDM（上層語意）
+- PLDM command set 很多，第一輪先掌握 inventory/state sensor 類型即可
+- SPDM transcript/key schedule 偏進階，先懂握手目的與失敗回復策略
+
+
+## 查核註記（audit-modules-03-05）
+
+- 已完成：用語去絕對化、核心流程補強、風險數值加註 `⚠️ 待查證`。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 仍需補證：效能數據（ms 級延遲）、部分容量與平台參數（MTU/OTP/Flash page）需以目標平台文件或實測覆核。
+- 閱讀建議：先依零基礎路徑建立全局，再回到各篇的 `⚠️ 待查證` 條目補齊來源。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+
 ## 本模組架構
 
 | 檔案 | 主題 | 說明 |

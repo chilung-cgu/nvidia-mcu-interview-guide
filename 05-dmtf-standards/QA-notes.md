@@ -6,6 +6,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+先讀完 MCTP/PLDM/SPDM 三篇並能講分層。
+
+### 白話版
+QA 著重在跨協定整合：同一故障要能判斷是傳輸問題還是語意/安全問題。
+
+### OpenBMC 對照
+對照 OpenBMC 實戰：先從 MCTP link 健康，再看 PLDM 命令，再看 SPDM 信任。
+
+### 最小練習
+模擬「裝置回應 timeout」題，分三層提出排查順序。
+
+### 常見卡點
+只會背標準名詞，缺少分層除錯步驟。
+
 ## Q1：請畫出一個完整的「BMC 透過 ERoT 更新 GPU 韌體」的訊息交換流程，包含所有協定層
 
 **面試官的意圖**：考察你能否將 MCTP + SPDM + PLDM 三個協定串聯成一個完整的端到端流程。這是 ERoT 工程師的 Big Picture 問題。
@@ -306,7 +324,7 @@ Level 3 — 供應鏈攻擊者：
    → 最壞情況：OTP 已燒了一半的 bit
    → OTP 的電氣特性決定：已開始燒的 bit 可能處於不確定狀態
    → 對策：設計 OTP Counter 格式為容錯格式
-     （例如 Thermometer Coding：每個版本燒 N 個 bit，部分燒毀仍可辨識。或者使用 Multiple Checkpoint 策略（例如寫入兩份相同的欄位加上 Magic Number），保證在硬體掉電瞬間，至少有一份驗證標記是完整的，防止不可逆的毀毀。）
+     （例如 Thermometer Coding：每個版本燒 N 個 bit，部分燒毀仍可辨識。或者使用 Multiple Checkpoint 策略（例如寫入兩份相同的欄位加上 Magic Number），提高在硬體掉電瞬間保留至少一份可驗證標記的機率，降低不可逆毀損風險。）
 ```
 
 ### 優秀回答 (95 分)
@@ -319,7 +337,10 @@ Level 3 — 供應鏈攻擊者：
    NOR Flash 的特性：
    - 擦除是按 Sector（4KB/64KB）
    - 寫入是按 Page（256 bytes）
-   - 擦除後所有 bit 為 1，寫入只能把 1→0
+   - 多數 NOR Flash 擦除後 bit 為 1，寫入通常是 1→0（仍需以器件規格為準）。
+
+> ⚠️ 待查證：Flash 寫入原子性與 page 大小為器件相依。
+> 待補來源：目標 Flash datasheet
 
    原子性策略：
    a) Metadata First：
@@ -384,7 +405,7 @@ SPDM：
 2. 從 User-space 到 Bare-metal：
    OpenBMC 上你有 library、有 OS、有 Debug 工具
    ERoT 上你直接面對暫存器、中斷、有限的 RAM
-   但核心的封包格式和狀態機完全一樣 → 你的協定知識是可遷移的
+   但核心封包格式與狀態機通常相近 → 協定知識多半可遷移。
 
 3. 從「功能先行」到「安全先行」：
    OpenBMC 上 PLDM 的首要目標是「功能正確」

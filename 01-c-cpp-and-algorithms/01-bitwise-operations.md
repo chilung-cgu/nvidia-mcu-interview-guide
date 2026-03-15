@@ -4,6 +4,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+二進位/十六進位轉換、AND/OR/XOR 基本語意。
+
+### 白話版
+位元操作就是用最便宜的 CPU 指令直接改旗標與欄位，常比算術更快更可控。
+
+### OpenBMC 對照
+OpenBMC 也常用 bit mask 解 GPIO/狀態寄存器；MCU 則更頻繁直接操作 register bits。
+
+### 最小練習
+實作 `set_bit/clear_bit/test_bit` 三個 inline 函式，並用 0xA5 驗證輸出。
+
+### 常見卡點
+mask 寫錯位移方向，或把 `|` 與 `||` 混用。
+
 ## 1. 四大基本巨集
 
 ```c
@@ -46,7 +64,8 @@
 
 // 在 reg 中，從 bit pos 開始，取 width 個 bit 的遮罩
 // 例：BITMASK(4, 3) → 生成 0b01110000 (bit 6:4 都是 1)
-#define BITMASK(pos, width)   (((1U << (width)) - 1U) << (pos))
+#define BITMASK(pos, width) \
+    ((uint32_t)(((width) >= 32U) ? 0xFFFFFFFFUL : ((1UL << (width)) - 1UL)) << (pos))
 
 // 從 reg 中擷取 bit field 的值
 // 例：FIELD_GET(0xA5, 4, 4) → 取 bit[7:4] → 結果 0x0A
@@ -56,7 +75,10 @@
 // 將 val 寫入 reg 中的 bit field（保留其他 bit 不變）
 // 例：FIELD_SET(reg, 4, 4, 0x0B) → 把 bit[7:4] 設為 0x0B
 #define FIELD_SET(reg, pos, width, val) \
-    ((reg) = ((reg) & ~BITMASK(pos, width)) | (((val) << (pos)) & BITMASK(pos, width)))
+    ((reg) = ((reg) & ~BITMASK(pos, width)) | ((((uint32_t)(val)) << (pos)) & BITMASK(pos, width)))
+
+> ⚠️ **進階補充**：`BITMASK(pos, width)` 在 `width == 0` 或 `width >= 32` 時最容易踩到 shift UB。
+> 實務上建議搭配 `static_assert(width <= 32)`（若 width 為常數）或在執行期檢查參數範圍。
 ```
 
 ---
@@ -86,6 +108,9 @@ uint32_t count_set_bits(uint32_t n) {
 uint32_t lowest_set_bit(uint32_t n) {
     return n & (-n);  // 利用二補數的特性
 }
+
+> ⚠️ **進階補充**：若 `n` 是 signed 型別，`-n` 可能觸發 signed overflow UB。
+> 這個技巧請固定使用 unsigned 型別（例如 `uint32_t`）。
 
 // 4. 不用臨時變數交換兩個值（XOR Swap）
 //    ⚠️ 面試常考，但實務中不推薦（可讀性差、且 a == b 時失效）

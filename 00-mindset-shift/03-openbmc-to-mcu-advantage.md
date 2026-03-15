@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+了解 OpenBMC 基本子系統（sensor、firmware update、dbus）。
+
+### 白話版
+你的優勢不是「我會 OpenBMC」，而是「我處理過真實硬體邊界條件」。把這件事翻譯成 MCU 語言即可。
+
+### OpenBMC 對照
+例如你在 OpenBMC 做韌體更新 rollback；對照 MCU 可說明 dual-bank/boot fallback 思維。
+
+### 最小練習
+列出 2 個 OpenBMC 經驗，分別改寫成「MCU 面試官聽得懂」的 STAR 故事。
+
+### 常見卡點
+描述經驗時太偏平台細節（Yocto/DBus 名詞），忽略可遷移的工程能力。
+
 ## 1. 可遷移經驗對照表
 
 | OpenBMC 經驗 | 在 MCU/ERoT 世界的對應價值 |

@@ -9,6 +9,46 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+基本 C 語言、hash/signature 概念、firmware update 流程。
+
+### 白話版
+安全模組重點是建立「可驗證的信任鏈」，不是只加密演算法名詞。
+
+### OpenBMC 對照
+OpenBMC 安全功能（secure update、measured boot）可直接映射到 EROT 思維。
+
+### 最小練習
+畫一張 chain of trust：Root Key → Bootloader → Firmware → Runtime。
+
+### 常見卡點
+把 secure boot 與 attestation 混為同一件事。
+
+### 零基礎閱讀順序
+1. [01-cryptography-fundamentals.md](01-cryptography-fundamentals.md)
+2. [02-secure-boot.md](02-secure-boot.md)
+3. [03-device-attestation.md](03-device-attestation.md)
+4. [05-threat-modeling.md](05-threat-modeling.md)
+5. [04-platform-firmware-resilience.md](04-platform-firmware-resilience.md)
+6. [QA-notes.md](QA-notes.md)
+
+### 建議花法
+- 先確保 hash/signature/chain of trust 概念清楚，再讀 attestation
+- PFR 細節偏進階，可先抓流程圖與 threat model 對照，不必一次吃完
+- 面試準備優先：secure boot 與 attestation 的差異與互補
+
+
+## 查核註記（audit-modules-03-05）
+
+- 已完成：用語去絕對化、核心流程補強、風險數值加註 `⚠️ 待查證`。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 仍需補證：效能數據（ms 級延遲）、部分容量與平台參數（MTU/OTP/Flash page）需以目標平台文件或實測覆核。
+- 閱讀建議：先依零基礎路徑建立全局，再回到各篇的 `⚠️ 待查證` 條目補齊來源。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+
 ## 本模組架構
 
 | 檔案 | 主題 | 說明 |

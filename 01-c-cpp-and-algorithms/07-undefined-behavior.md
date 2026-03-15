@@ -5,13 +5,34 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+知道 C 標準不保證所有行為、會看 compiler warning。
+
+### 白話版
+UB 不是「偶爾錯」，而是「編譯器可任意處理」。面試重點是你能否主動避開。
+
+### OpenBMC 對照
+OpenBMC 長壽命服務也怕 UB，因為不同 toolchain/optimization 會放大隱患。
+
+### 最小練習
+收集 3 個常見 UB（越界、signed overflow、use-after-free），各寫 10 行最小重現。
+
+### 常見卡點
+把目前平台上看似正常當作 UB 無害證據。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. 常見的 UB 類型
 
 | UB 類型 | 範例 | MCU 上的後果 |
 |---------|------|-------------|
 | Signed Integer Overflow | `INT_MAX + 1` | 編譯器可能優化掉你的溢位檢查 |
 | Shift 超過位元寬度 | `1 << 32` (32-bit int) | 結果不可預測 |
-| Null Pointer Dereference | `*(int*)NULL` | Hard Fault（但 Cortex-M 位址 0 可能是合法的！） |
+| Null Pointer Dereference | `*(int*)NULL` | 這是 UB；有些 MCU 可能直接 Fault，也可能讀到位址 0 映射內容而形成「靜默錯誤」 |
 | 使用未初始化的變數 | `int x; return x;` | 值取決於 Stack 上的殘留 |
 | Strict Aliasing Violation | `*(float*)&int_val` | 編譯器可能產生錯誤的優化 |
 | 存取超出陣列邊界 | `arr[10]` (size 10) | 覆蓋相鄰記憶體 — 靜默損毀 |
@@ -28,16 +49,17 @@ uint32_t reg_val = *(uint32_t *)&float_val;
 uint32_t reg_val;
 memcpy(&reg_val, &float_val, sizeof(reg_val));
 
-// 正確：使用 union (C11 允許，但 C++ 中是 UB！)
+// 可行但需謹慎：union type punning（不同編譯器規則差異較大）
 union {
     float f;
     uint32_t u;
 } converter;
 converter.f = float_val;
 uint32_t reg_val = converter.u; 
-// ⚠️ 面試陷阱：在此場景下使用 `union` 進行 Type Punning，在 C99/C11 語言標準中是合法的 (Well-defined)。
-// 但是在 **C++ 標準**中，讀取非最近寫入的 union 成員是明確的 **Undefined Behavior (UB)**！
-// 因此在 C/C++ 混用的專案或編譯器中，一律推薦使用 `memcpy`，或者 C++20 的 `std::bit_cast`。
+// ⚠️ 待查證：union type punning 在 C 的不同標準與編譯器文件中有實作定義差異，
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+// 某些情況能運作但可攜性不如 memcpy。C++ 中也有別名規則限制與 active member 議題。
+// 在跨編譯器/跨語言專案，建議優先使用 memcpy（或 C++20 的 std::bit_cast）。
 ```
 
 ---

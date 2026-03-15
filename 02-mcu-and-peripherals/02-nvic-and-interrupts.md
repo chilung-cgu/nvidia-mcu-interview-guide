@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+中斷概念、priority 數字大小語意。
+
+### 白話版
+NVIC 像硬體排程員，決定誰先中斷誰、何時可搶占。
+
+### OpenBMC 對照
+OpenBMC 事件多靠 kernel/user-space queue；MCU 用 NVIC 直接處理硬體即時事件。
+
+### 最小練習
+設定兩個模擬 IRQ（高低優先權），觀察 preemption 與 latency。
+
+### 常見卡點
+priority group 設定錯誤導致預期外搶占。
+
 ## 1. 中斷向量表 (Vector Table)
 
 ```
@@ -77,11 +95,12 @@ const uint32_t vector_table[] = {
 
 ### 優先級分組 (Priority Grouping)
 
-Cortex-M 將 8-bit 優先級欄位分成兩部分：
+Cortex-M 會以 `__NVIC_PRIO_BITS`（常見為 3~4 bits）實作中斷優先級，
+可再透過 `PRIGROUP` 切分成 preemption priority 與 sub-priority：
 
 ```
 ┌─────────────────────────────────────┐
-│  優先級欄位 (8 bits, 但通常只實作 4 bits)  │
+│  優先級欄位 (8 bits, 但僅高位 N bits 有效)  │
 │                                       │
 │  ┌──────────────┬──────────────┐    │
 │  │ Preemption   │ Sub-priority │    │
@@ -91,10 +110,8 @@ Cortex-M 將 8-bit 優先級欄位分成兩部分：
 │                                       │
 │  NVIC_PriorityGroupConfig 設定分割位置  │
 │                                       │
-│  Group 3: 4 bits preempt / 0 bits sub │  ← 最常用
-│  Group 4: 3 bits preempt / 1 bit sub  │
-│  Group 5: 2 bits preempt / 2 bits sub │
-│  ...                                   │
+│  PRIGROUP 決定切割方式                  │
+│  （實際可用組合取決於 __NVIC_PRIO_BITS） │
 └─────────────────────────────────────┘
 
 ⚠️ 數值越小 = 優先級越高！
@@ -153,12 +170,12 @@ void USART1_IRQHandler(void) {
 | 普通 API | ISR 版本 | 差異 |
 |----------|----------|------|
 | `xQueueSend()` | `xQueueSendFromISR()` | ISR 版本不會 block |
-| `xSemaphoreGive()` | `xSemaphoreGiveFromISR()` | ISR 版本不會修改 Task 優先級 |
+| `xSemaphoreGive()` | `xSemaphoreGiveFromISR()` | ISR 版本不可 block，並透過 woken 旗標回報是否需切換 |
 | `xTaskNotifyGive()` | `vTaskNotifyGiveFromISR()` | ISR 版本多一個 woken 參數 |
 
-> **為什麼需要 ISR-safe 版本？** 普通版本可能會呼叫排程器（block 等待或 yield），
-> 但 ISR 不是 Task，不能被排程。ISR-safe 版本只設定 flag，不觸發排程，
-> 而是透過 `portYIELD_FROM_ISR()` 在 ISR 結束時才決定是否要 Context Switch。
+> **為什麼需要 ISR-safe 版本？** 普通版本可能會 block 或走 Task context 的路徑；
+> ISR-safe API 保證不會 block，並以 `xHigherPriorityTaskWoken` / `portYIELD_FROM_ISR()`  
+> 在 ISR 結尾安全地要求 context switch。
 
 ---
 
@@ -173,9 +190,14 @@ void USART1_IRQHandler(void) {
     │                       │
     ◄───── Interrupt Latency ─────►
     
-Cortex-M3/M4: 最短 12 cycles (zero wait state)
-Cortex-M0:    最短 15 cycles
+Cortex-M3/M4: 常見最短約 12 cycles（zero wait state）
+Cortex-M0:    常見最短約 15~16 cycles（依實作）
 ```
+
+> ⚠️ 待查證：實際 interrupt latency 受 Flash wait states、匯流排仲裁、FPU lazy stacking、
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> 以及廠商實作影響。建議查閱 ARM TRM（關鍵字：`exception entry latency`, `tail-chaining`）
+> 與目標 MCU reference manual 的 NVIC/SCB 章節。
 
 ### Tail-Chaining 優化
 

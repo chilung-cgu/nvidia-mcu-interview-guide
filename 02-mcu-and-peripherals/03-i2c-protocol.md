@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+open-drain、pull-up、start/stop 基礎。
+
+### 白話版
+I2C 是共享兩條線的慢速多裝置匯流排，可靠性取決於時序與錯誤處理。
+
+### OpenBMC 對照
+OpenBMC sensor/hwmon 常走 I2C；理解 clock stretching 與 NACK 對除錯很關鍵。
+
+### 最小練習
+用邏輯分析儀記錄一次讀取 transaction，標出 START、address、ACK、STOP。
+
+### 常見卡點
+忽略 bus stuck recovery（SCL/SDA 被拉低）。
+
 ## 1. I2C 基礎架構
 
 ```
@@ -91,9 +109,12 @@ SCL:  ┌──┐  ┌──────────────┐  ┌──�
 > 當 Master 發送資料的速度超過 Slave 的處理能力時，
 > Slave 可以將 SCL 拉低，暫停通訊，直到準備好再釋放。
 >
-> **SMBus 規範限制 Clock Stretching 最長 25ms**。超過這個時間，
-> Master 會認為 Slave 故障。在 NVIDIA MCU 作為 I2C/I3C Slave 回應 BMC 查詢時，
-> 必須確保處理時間不超過此限制。
+> **SMBus 規範對 clock low timeout 有明確上限**（常見引用為 25ms 等級）。超過後，
+> 主機通常會判定裝置異常並執行 recovery。
+>
+> ⚠️ 待查證：SMBus timeout 的精確數值/定義（clock low timeout、bus timeout）請以
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> 最新 SMBus Specification 為準，關鍵字：`Clock Low Timeout`, `Bus Timeout`, `tTIMEOUT`。
 
 ---
 
@@ -111,6 +132,9 @@ SCL:  ┌──┐  ┌──────────────┐  ┌──�
 > **為什麼 NVIDIA 使用 SMBus 而不是純 I2C？**
 > 伺服器環境需要更嚴格的通訊可靠性。SMBus 的超時機制和 CRC 校驗
 > 防止匯流排被一個故障設備永久佔用。
+
+> ⚠️ 待查證：35ms、10kHz 等 SMBus 數值請以實際版本規範和平台設計文件為準。
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
 
 ---
 
@@ -154,6 +178,9 @@ int i2c_write_byte(I2C_TypeDef *i2c, uint8_t slave_addr,
     return 0;
 }
 ```
+
+> ⚠️ **簡化說明**：上面是教學用 happy-path，實務上必須補上 timeout 與錯誤旗標處理  
+> （如 `NACK/AF`, `BERR`, `ARLO`, `OVR`, bus busy timeout），否則 ISR 或輪詢可能卡死。
 
 > **對比 OpenBMC**：在 Linux 上你只需要 `i2c_smbus_write_byte_data(fd, reg, data)`，
 > Kernel Driver 幫你處理所有時序。在 MCU 上你必須自己管理每一個步驟和每一個 flag。

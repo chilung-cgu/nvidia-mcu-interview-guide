@@ -4,6 +4,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+陣列索引、modulo、producer/consumer 概念。
+
+### 白話版
+Ring buffer 是固定記憶體下的高效佇列，特別適合 UART RX、log queue。
+
+### OpenBMC 對照
+OpenBMC serial console/buffered logging 可對照 ring buffer 的 backpressure 思維。
+
+### 最小練習
+用長度 8 陣列實作單生產者單消費者 ring buffer，加入 full/empty 判斷。
+
+### 常見卡點
+head/tail 更新順序錯誤，造成覆寫未讀資料。
+
 ## 1. Ring Buffer (Circular Buffer)
 
 Ring Buffer 是 MCU 開發中 **最重要的資料結構**，用於 ISR 和 Task 之間的資料傳遞。

@@ -5,22 +5,44 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+CPU pipeline、stack、exception 基礎概念。
+
+### 白話版
+Cortex-M 架構是 MCU 思維的地圖：哪些事在硬體幫你做，哪些要你自己處理。
+
+### OpenBMC 對照
+在 OpenBMC 看不到這麼低層的 exception entry/exit；MCU 面試常要求你講出細節。
+
+### 最小練習
+畫出 reset 後到 `main()` 的流程，標出 vector table、stack pointer 初始化。
+
+### 常見卡點
+把 Cortex-A/Linux 的想法直接套到 Cortex-M。
+
 ## 1. Cortex-M 系列比較
 
 | 特性 | Cortex-M0/M0+ | Cortex-M3 | Cortex-M4 | Cortex-M33 |
 |------|--------------|-----------|-----------|------------|
 | 架構版本 | ARMv6-M | ARMv7-M | ARMv7E-M | ARMv8-M |
 | 指令集 | Thumb (16-bit 為主) | Thumb-2 (16/32-bit) | Thumb-2 | Thumb-2 |
-| Pipeline | 2-stage | 3-stage | 3-stage | ? |
+| Pipeline | 2-stage | 3-stage | 3-stage | 3-stage（實作可能依廠商微調） |
 | 硬體除法 | 無 | 有 (UDIV/SDIV) | 有 | 有 |
-| FPU | 無 | 無 | 可選 (SP) | 可選 (SP/DP) |
+| FPU | 無 | 無 | 可選 (SP) | 可選 (通常 SP，依型號而定) |
 | DSP 指令 | 無 | 無 | 有 (SIMD) | 有 |
 | MPU | 可選 (8 region) | 可選 (8 region) | 可選 (8 region) | 可選 (16 region) |
 | TrustZone | 無 | 無 | 無 | **有** |
-| Unaligned Access | **不支援** (Hard Fault) | 支援 (效能下降) | 支援 | 支援 |
+| Unaligned Access | 多數情況不支援（常見為 Fault） | 多數可支援（可設定陷阱） | 多數可支援（可設定陷阱） | 多數可支援（可設定陷阱） |
 
-> **NVIDIA ERoT 推測使用 Cortex-M33**（具備 TrustZone，符合安全需求），
-> 但面試中以 Cortex-M4 為基準回答即可涵蓋大部分知識。
+> ⚠️ 推測：NVIDIA ERoT 可能使用 Cortex-M33（因為常見於具 TrustZone 的安全 MCU），
+> 但公開產品實作仍以官方資料為準。面試回答可先用 Cortex-M4/M33 共同機制，再明確說明差異。
+>
+> ⚠️ 待查證：若要引用特定核心型號、FPU 規格、pipeline 細節，請查  
+> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> ARM Cortex-M33 TRM（關鍵字：`pipeline`, `FP extension`, `unaligned access`）與目標 SoC 官方技術文件。
 
 ---
 
@@ -165,8 +187,8 @@ Stack 頂 (低位址)
     └── xPSR
 Stack 底 (高位址)
 
-⚠️ 如果有 FPU 且在使用中，還會額外壓入 S0-S15 + FPSCR
-   稱為 Extended Frame (增加 18 words = 72 bytes)
+⚠️ 如果有 FPU 且在使用中，還會額外壓入 S0-S15 + FPSCR + 保留欄位
+   稱為 Extended Frame（常見增加 18 words = 72 bytes，依核心與設定確認）
 ```
 
 ---

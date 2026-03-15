@@ -7,6 +7,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+TLS 握手概念、憑證鏈、nonce。
+
+### 白話版
+SPDM 是裝置管理平面的安全握手，先建立信任再交換敏感管理資料。
+
+### OpenBMC 對照
+OpenBMC 在 CXL/PCIe 裝置安全管理場景會用到 SPDM 類似流程。
+
+### 最小練習
+畫出 GET_VERSION→NEGOTIATE_ALGORITHMS→CHALLENGE 的最小握手序列。
+
+### 常見卡點
+忽略 transcript 綁定，導致協商降級或重放風險。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. SPDM 概述
 
 ### 1.1 SPDM 解決什麼問題
@@ -20,7 +41,7 @@
   - 攻擊者可以偷聽 MCTP 通訊取得敏感資訊 → Information Disclosure
   - ERoT 無法證明自己是真的（Attestation）
 
-SPDM 提供的安全保證：
+SPDM 提供的主要安全能力（需配合正確實作與金鑰管理）：
   1. Authentication：雙方驗證身分（Certificate + Challenge-Response）
   2. Measurement：ERoT 報告韌體完整性
   3. Key Exchange：安全地建立 Session Key
@@ -37,9 +58,9 @@ SPDM 提供的安全保證：
 | **Measurement** | 內建（GET_MEASUREMENTS）| 無（需外掛 Remote Attestation）|
 | **金鑰交換** | ECDHE（DHE PSK 在 1.2+）| ECDHE / RSA / PSK |
 | **Session 加密** | AES-GCM-256 | AES-GCM-128/256 / ChaCha20 |
-| **握手延遲** | 極低（幾百 ms ~ 1s）| 低（~100ms over TCP）|
+| **握手延遲** | 視硬體而定（常見數百 ms 等級）| 低（常見 ~100ms over TCP，視網路而定）|
 | **資源需求** | 為 MCU 設計（低 RAM）| 為伺服器/瀏覽器設計 |
-| **版本** | 1.0, 1.1, 1.2, 1.3 | 1.2, 1.3 |
+| **版本** | 1.0, 1.1, 1.2, 1.3（依裝置支援） | 1.2, 1.3 |
 
 > **面試關鍵句**：「SPDM 可以看作是為 MCTP 世界量身打造的 TLS，
 > 但多了 Attestation (Measurement) 功能 — 這是 TLS 做不到的。」
@@ -348,7 +369,10 @@ typedef struct {
 ### 4.3 效能考量
 
 ```
-SPDM 完整握手在 Cortex-M4 上的耗時估算：
+SPDM 完整握手在 Cortex-M4 上的耗時『示意估算』：
+
+> ⚠️ 待查證：以下時間受憑證長度、I/O MTU、硬體加速與 RTOS 負載影響，僅供容量規劃參考。
+> 待補來源：目標平台實測報告（含測試條件）
 
 操作                           時間（approx）
 ──────────────────────────────────────────────
@@ -519,7 +543,7 @@ MCU 的 RAM 和 CPU 效能有限，做密碼學運算比較慢。
 1. 密碼學效能：
    - ECDSA Sign (CHALLENGE_AUTH) 在純軟體下 ~200ms
    - ECDH Compute (KEY_EXCHANGE) 在純軟體下 ~300ms
-   - 對策：必須使用 Hardware Crypto Accelerator
+   - 對策：優先評估 Hardware Crypto Accelerator（是否必須取決於時序需求）
    - 沒有硬體加速 → SPDM 握手可能需要 ~1 秒 → 影響 Boot Time
 
 2. 記憶體管理：

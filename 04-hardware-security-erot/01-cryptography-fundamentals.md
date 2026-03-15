@@ -6,6 +6,27 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+理解 hash、MAC、signature 的差別。
+
+### 白話版
+密碼學在韌體裡的任務是驗證完整性與身份，不是追求理論最強。
+
+### OpenBMC 對照
+OpenBMC 映像驗證與憑證鏈檢查就是實務版 cryptography fundamentals。
+
+### 最小練習
+比較同一段資料用 hash 與 signature 的用途差異。
+
+### 常見卡點
+把加密(confidentiality)與簽章(authenticity)混淆。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. 三大密碼學原語 (Cryptographic Primitives)
 
 ### 1.1 對稱加密 (Symmetric Encryption)
@@ -60,7 +81,10 @@ Plaintext → [加密] → Ciphertext → [解密] → Plaintext
 > **關鍵認知**：MCU 上非對稱加密**極昂貴**。
 > Cortex-M4 上一次 RSA-2048 簽章驗證可能需要 **幾百毫秒到幾秒**，
 > 而 ECDSA P-256 只需 **幾十毫秒**。
-> 這就是為什麼 NVIDIA ERoT 和業界 RoT 幾乎都使用 **ECC (ECDSA)**。
+> 這也是許多 ERoT/RoT 設計偏好 **ECC (ECDSA)** 的主要原因之一。
+
+> ⚠️ 待查證：上述 RSA/ECDSA 延遲數字為經驗值，受硬體加速器、曲線實作、編譯優化影響很大。
+> 待補來源：目標 SoC benchmark 報告（mbedTLS/PSA 或廠商 SDK 測試數據）
 
 ### 1.3 雜湊函數 (Hash Function)
 
@@ -83,7 +107,7 @@ Plaintext → [加密] → Ciphertext → [解密] → Plaintext
 
 1. **抗碰撞性 (Collision Resistance)**：找不到兩個不同輸入產生相同 Hash
 2. **單向性 (Pre-image Resistance)**：無法從 Hash 值反推輸入
-3. **雪崩效應 (Avalanche Effect)**：輸入改一個 bit，輸出完全不同
+3. **雪崩效應 (Avalanche Effect)**：輸入改變極小時，輸出通常會大幅改變
 
 ---
 
@@ -286,13 +310,16 @@ ECDSA 用 1/4 的金鑰長度提供更高的安全性，運算速度快 10 倍�
 
 **⚠️ 面試關鍵補充：Hardware vs Software 加速的數量級對比**
 面試官非常看重你是否理解「純軟體」與「硬體加速」在 Boot Time 上的巨大落差。
-如果沒有 Hardware Crypto Engine，純軟體（如 mbedTLS）在 Cortex-M4 跑 RSA-2048 驗證可能需要 **>1000ms**，這會造成嚴重的 Boot 延遲，甚至觸發看門狗重置 (Watchdog Reset) 導致無法開機。相對地，ECDSA P-256 若配合硬體加速 (Hardware Crypto Accelerator)，驗證時間可驟降至 **<10ms**。因此，**硬體加速對於滿足 ERoT 嚴苛的 Boot Time 要求是絕對必要的**。
+如果沒有 Hardware Crypto Engine，純軟體（如 mbedTLS）在 Cortex-M4 跑 RSA-2048 驗證可能需要 **>1000ms**，這會造成嚴重的 Boot 延遲，甚至觸發看門狗重置 (Watchdog Reset) 導致無法開機。相對地，ECDSA P-256 若配合硬體加速 (Hardware Crypto Accelerator)，驗證時間可驟降至 **<10ms**。在多數有 Boot Time 限制的 ERoT 專案中，硬體加速通常是務實選項。
+
+> ⚠️ 待查證：`>1000ms` 與 `<10ms` 屬示意級數值，不可直接當成規格承諾。
+> 待補來源：目標平台啟動量測記錄（含金鑰長度、影像大小、是否使用 DMA/crypto engine）
 
 不用對稱加密做簽章驗證的原因：
 如果用 HMAC，MCU 必須存放 Shared Secret。
 量產時每台設備要燒入不同的 Key → 產線管理複雜。
 更關鍵的是：如果攻擊者拆解一台設備取得 Key，就能偽造所有設備的韌體。
-非對稱加密中，MCU 只存 Public Key，即使被讀取也完全無害。
+非對稱驗簽流程通常只需在裝置端保存 Public Key；就機密性而言風險較低，但仍需保護完整性（避免被替換成惡意公鑰）。
 ```
 
 #### 優秀回答 (95 分)

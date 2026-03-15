@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+先完成本章 01~07 的最小練習。
+
+### 白話版
+QA 筆記用來練「解題過程」而非背答案，尤其是你如何驗證假設。
+
+### OpenBMC 對照
+可對照 OpenBMC code review：不只要能寫，還要能說明為何這樣寫更安全。
+
+### 最小練習
+挑兩題，先口頭說解法再寫 code，最後補上測試案例。
+
+### 常見卡點
+只講理想情境，沒提 edge case 與失敗處理。
+
 ## Q1：找出以下程式碼中的所有 bug
 
 **難度**：高 | **出現率**：中 | **時間限制**：5 分鐘
@@ -16,23 +34,23 @@ void process_data(void) {
     int buffer[BUFFER_SIZE];
     int i;
 
-    // Bug 1: ???
+    // Bug 1（請指出）：這個迴圈條件會造成什麼邊界錯誤？
     for (i = 0; i <= BUFFER_SIZE; i++) {
         buffer[i] = i * 2;
     }
 
-    // Bug 2: ???
+    // Bug 2（請指出）：這段在韌體/MCU 情境下有哪些風險與缺陷？
     char *msg = malloc(64);
     strcpy(msg, "Hello");
     printf("%s\n", msg);
 
-    // Bug 3: ???
+    // Bug 3（請指出）：這個條件式在 ptr==NULL 時會發生什麼？
     int *ptr = NULL;
     if (ptr != NULL || *ptr == 0) {
         printf("ptr is valid\n");
     }
 
-    // Bug 4: ???
+    // Bug 4（請指出）：unsigned 計算會導致什麼反直覺結果？
     unsigned int x = 5;
     if (x - 10 > 0) {
         printf("This should not print\n");
@@ -72,7 +90,7 @@ void UART_IRQHandler(void) {
 
     if (byte == '\n') {
         data_ready = true;
-        printf("Received: %s\n", rx_data);  // ← ???
+        printf("Received: %s\n", rx_data);  // ← 請指出：為何在 ISR 內 printf 是高風險/常被禁止？
     }
 }
 ```
@@ -81,7 +99,7 @@ void UART_IRQHandler(void) {
 
 | 問題 | 嚴重性 | 說明 |
 |------|--------|------|
-| **ISR 中呼叫 printf** | **致命** | printf 是 blocking、使用大量 Stack、可能有 mutex → 絕對禁止 |
+| **ISR 中呼叫 printf** | **致命** | printf 常是 blocking、使用大量 Stack、可能有 mutex → 強烈不建議（多數韌體政策視為禁止） |
 | **rx_index 沒有 volatile** | 高 | ISR 修改，main 也可能讀取 → 需要 volatile |
 | **rx_data 沒有保護** | 高 | ISR 寫入同時 main 可能讀取 → Race Condition |
 | **沒有 Ring Buffer** | 中 | 線性 buffer 溢位時重置為 0，可能覆蓋未處理資料 |

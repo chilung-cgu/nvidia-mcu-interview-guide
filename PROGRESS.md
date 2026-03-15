@@ -1,63 +1,119 @@
-# NVIDIA MCU Firmware Engineer - 學習與準備進度追蹤 (PROGRESS)
+# NVIDIA MCU Firmware Engineer - 能力導向進度追蹤
 
-這是一份用來嚴格追蹤面試準備進度的 Check-list。請在完成每個模組的深度學習與模擬面試後，將狀態更新為 `[x]`。
-
-## 進度總覽
-- [x] **00-mindset-shift** (思維轉換)
-- [x] **01-c-cpp-and-algorithms** (C/C++ 與資料結構核心特訓)
-- [x] **02-mcu-and-peripherals** (微控制器與底層硬體介面)
-- [x] **03-rtos-fundamentals** (即時作業系統核心)
-- [x] **04-hardware-security-erot** (硬體資安與信任根)
-- [x] **05-dmtf-standards** (伺服器底層通訊標準)
-- [x] **06-dgx-gpu-architecture** (DGX 與 GPU 系統架構)
-- [x] **07-software-safety-and-compliance** (軟體安全與規範)
-- [x] **08-programming-and-tooling** (開發與除錯工具)
-- [x] **09-behavioral-interview** (行為與情境面試)
-- [x] **10-mock-interviews** (模擬面試實戰)
+本表採用**能力層級追蹤**，不是「看過就勾選」。
 
 ---
 
-## 詳細 Check-list
+## 使用規則（避免假進度）
 
-### 01. C/C++ & Algorithms
-- [ ] 掌握 Bitwise 巨集操作 (Set/Clear/Toggle/Check)
-- [ ] 熟練 Double Pointers 與 Function Pointers 的應用
-- [ ] 了解 `volatile`, `const`, `static`, `inline` 於底層硬體的應用
-- [ ] 掌握 Memory Layout 與 Stack Overflow 防禦機制
-- [ ] 基礎演算法白板題演練 (Linked List, 記憶體拷貝實作)
+- 「基礎理解」：能用自己的話解釋，不可逐字背誦。
+- 「可口頭解釋」：能在 1~3 分鐘內講清楚機制、邊界、失敗情境。
+- 「可手寫/可實作」：可在 20~40 分鐘內完成最小可行範例。
+- 「模擬面試」：可承受追問，且回答前後不矛盾。
 
-### 02. MCU & Peripherals
-- [ ] ARM Cortex-M 暫存器與 NVIC 中斷控制器基礎
-- [ ] Interrupt Service Routine (ISR) 的限制與設計模式
-- [ ] I2C vs I3C 架構與時序差異
-- [ ] SPI / UART 觀念與常見除錯方式
+> 若同一能力連續兩週無進展，先停止新增章節，回到 [TROUBLESHOOTING_LEARNING.md](TROUBLESHOOTING_LEARNING.md)。
 
-### 03. RTOS Fundamentals (FreeRTOS / Zephyr)
-- [ ] Task 排程機制 (Preemptive vs Cooperative)
-- [ ] Context Switch 原理與中斷延遲
-- [ ] Mutex vs Semaphore vs Spinlock
-- [ ] Priority Inversion (優先權反轉) 成因與解法
-- [ ] Deadlock (死結) 的預防與分析
+---
 
-### 04. Hardware Security & ERoT (關鍵核心)
-- [ ] 密碼學基礎 (Symmetric/Asymmetric Crypto, Hash, MAC, 數位簽章)
-- [ ] Secure Boot (安全啟動) 流程與 Chain of Trust 建立
-- [ ] Device Attestation (裝置認證) 機制
-- [ ] PFR (Platform Firmware Resilience) 概念
-- [ ] Threat Modeling (威脅建模) 與防禦手段
+## 能力層級定義
 
-### 05. DMTF Standards
-- [ ] MCTP 封包結構與傳輸機制
-- [ ] PLDM 核心概念與 Type 分類 (Update, Monitor)
-- [ ] **SPDM (Security Protocol and Data Model)** 金鑰交換與驗證流程
+- **基礎理解**：看得懂核心名詞與流程。
+- **可口頭解釋**：可在 1~3 分鐘內清楚解釋概念與取捨。
+- **可手寫/可實作**：可白板寫出核心程式或完成最小可行實作。
+- **模擬面試**：可承受追問，答題有結構且能舉實例。
 
-### 06~08. 系統、規範與工具
-- [ ] 了解 NVIDIA DGX / GPU Baseboard 的 MCU 管理拓樸
-- [ ] 研讀 MISRA C 規範核心精神
-- [ ] 了解為什麼高可靠度系統需要 Ada/Spark 語言的特性
-- [ ] 熟悉邏輯分析儀/示波器/JTAG 在除錯上的邏輯
+---
 
-### 09~10. 面試實戰
-- [ ] 準備 3~5 個過去解決過最困難的技術問題 (STAR 原則)
-- [ ] 完成至少 3 場涵蓋 C 語言白板題的模擬面試
-- [ ] 完成至少 2 場系統設計 (Secure Boot 架構設計) 的模擬面試
+## 00-mindset-shift
+
+- [ ] 基礎理解：能說明 Linux user-space 與 MCU/RTOS 的本質差異。
+- [ ] 可口頭解釋：能解釋「資源受限」如何影響設計。
+- [ ] 可手寫/可實作：可列出一個模組從 Linux 風格改寫成 MCU 風格的重構要點。
+- [ ] 模擬面試：可回答「為何你適合從 OpenBMC 轉到 MCU 韌體」。
+
+## 01-c-cpp-and-algorithms
+
+- [ ] 基礎理解：理解 pointer、memory layout、bitwise 基礎。
+- [ ] 可口頭解釋：能解釋 `volatile`/`const`/`static` 在韌體中的差異。
+- [ ] 可手寫/可實作：可手寫 Set/Clear/Toggle/Check 巨集與安全版本 `memcpy`。
+- [ ] 模擬面試：可應對 UB、alignment、strict aliasing 追問。
+
+## 02-mcu-and-peripherals
+
+- [ ] 基礎理解：理解 NVIC、中斷流程、I2C/SPI/UART/I3C 基本差異。
+- [ ] 可口頭解釋：可解釋 ISR 內為何避免 blocking 與長耗時操作。
+- [ ] 可手寫/可實作：可畫出中斷處理流程並寫出最小 ISR + queue 通知範例。
+- [ ] 模擬面試：可比較 I2C 與 I3C 在實務上的取捨。
+
+## 03-rtos-fundamentals
+
+- [ ] 基礎理解：理解 task、scheduler、mutex、semaphore。
+- [ ] 可口頭解釋：可解釋 priority inversion 與常見解法。
+- [ ] 可手寫/可實作：可手寫 producer-consumer 任務同步範例。
+- [ ] 模擬面試：可分析 deadlock 情境並提出修復策略。
+
+## 04-hardware-security-erot
+
+- [ ] 基礎理解：理解 secure boot、chain of trust、attestation。
+- [ ] 可口頭解釋：可說明 hash、MAC、簽章在系統中的角色。
+- [ ] 可手寫/可實作：可畫出最小 secure boot 驗證流程圖。
+- [ ] 模擬面試：可回答 threat model 與防護分層（硬體/韌體/流程）。
+
+## 05-dmtf-standards
+
+- [ ] 基礎理解：理解 MCTP、PLDM、SPDM 的定位。
+- [ ] 可口頭解釋：可描述 SPDM 基本交握流程與安全目的。
+- [ ] 可手寫/可實作：可畫出一段 PLDM 更新流程（含錯誤處理節點）。
+- [ ] 模擬面試：可應對版本差異與欄位意義的追問。
+
+## 06-dgx-gpu-architecture
+
+- [ ] 基礎理解：理解 DGX 內 MCU/BMC/GPU 模組關係。
+- [ ] 可口頭解釋：可解釋控制平面與資料平面的差異。
+- [ ] 可手寫/可實作：可畫出一個簡化管理拓樸圖。
+- [ ] 模擬面試：可回答「為何要把安全根放在獨立硬體邊界」。
+
+## 07-software-safety-and-compliance
+
+- [ ] 基礎理解：理解 MISRA C 與安全關鍵開發目的。
+- [ ] 可口頭解釋：可說明 Deviation 為何必要、如何審查。
+- [ ] 可手寫/可實作：可列出一份簡化 coding rule checklist。
+- [ ] 模擬面試：可回答 Ada/SPARK 與 C 在安全場景的取捨。
+
+## 08-programming-and-tooling
+
+- [ ] 基礎理解：理解 JTAG/GDB/邏輯分析儀/示波器基本用途。
+- [ ] 可口頭解釋：可說明 Hard Fault 排查順序（PC/LR/CFSR/MMFAR）。
+- [ ] 可手寫/可實作：可設計一個通訊異常的除錯步驟表。
+- [ ] 模擬面試：可在白板上重建一次「症狀到根因」的分析路徑。
+
+## 09-behavioral-interview
+
+- [ ] 基礎理解：理解 STAR 回答框架。
+- [ ] 可口頭解釋：可在 2 分鐘內完整講一個高壓協作案例。
+- [ ] 可手寫/可實作：可事先整理至少 5 則可重用故事卡。
+- [ ] 模擬面試：可面對追問不失焦，並把技術深度講清楚。
+
+## 10-mock-interviews
+
+- [ ] 基礎理解：理解 mock interview 評分面向。
+- [ ] 可口頭解釋：可自我診斷答題弱點並提出改善計畫。
+- [ ] 可手寫/可實作：完成至少 3 次技術 mock（含白板）。
+- [ ] 模擬面試：完成至少 2 次完整端到端模擬（技術 + 行為）。
+
+---
+
+## 本週聚焦（自行填寫）
+
+- 本週主軸：
+- 預計完成模組：
+- 目前最大卡點：
+- 本週預計完成的模擬面試次數：
+
+## 阻塞與回退紀錄（建議每週更新）
+
+- 阻塞症狀：
+- 可能根因：
+- 已嘗試補救：
+- 下一步回退路徑（章節/文件）：
+- 預計下次檢查日期：

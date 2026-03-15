@@ -1,5 +1,38 @@
 # DGX 系統拓樸 — MCU 在 Server 中的分佈
 
+## 零基礎入口
+
+### 先備知識
+
+- 知道「伺服器」內有 CPU、GPU、網卡等元件即可。
+- 理解「拓樸」就是元件怎麼連線，不是只看規格表數字。
+- 先有概念：BMC 管理整機，MCU/ERoT 負責板上安全與控制。
+
+### 白話版
+
+把 DGX 想成大型交通樞紐：GPU 是主線列車、NVSwitch 是轉運站、NVLink 是軌道、BMC/MCU 是調度中心。這篇的重點是「誰跟誰相連、誰負責開機順序、哪裡出錯會拖垮整機」。面試時你不需要背每條連線寬度，但要能說清楚拓樸如何影響效能與故障隔離。
+
+### OpenBMC 對照
+
+- 在 OpenBMC 角度，BMC 透過 D-Bus service 管理電源、感測器、事件。
+- 與 DGX 拓樸對應時，可把 GPU board controller 視為「被管理節點」，重點是狀態回報與 power sequencing。
+- 若你做過 `xyz.openbmc_project.State.*` 或 sensor 服務，可直接類比到本文的開機與健康狀態流。
+
+### 最小練習
+
+1. 用 5 分鐘手畫一張「CPU/GPU/NVSwitch/BMC/ERoT」方塊圖。
+2. 在圖上標註兩條路徑：資料路徑（高頻寬）與管理路徑（低頻寬控制）。
+3. 練習口述 60 秒：某張 GPU 卡失效時，系統如何進入 degraded mode。
+
+### 常見卡點
+
+- 把「資料平面」和「管理平面」混為一談，導致回答失焦。
+- 只背拓樸名詞，不會講拓樸對 latency/throughput 的實際影響。
+- 忽略 power sequencing，無法解釋為什麼上電順序錯就會整機不穩。
+
+> ⚠️ 進階補充：下方 NVLink/NVSwitch 與面試深度題段落偏進階，第一次閱讀可先抓拓樸角色與啟動順序，第二輪再看細節。
+
+
 > 理解 DGX 系統拓樸是面試中展示「系統視角」的關鍵。
 > 你不需要記住每個訊號的 Pin 腳，但需要知道 MCU/ERoT 的數量、位置和職責。
 
@@ -8,6 +41,9 @@
 ## 1. DGX 系統概覽
 
 ### 1.1 DGX H100 系統架構（概念模型）
+
+> ⚠️ **待查證**：下圖為教學化概念拓樸，不代表所有 DGX SKU/世代的實際配線與元件數量。  
+> 待補來源：NVIDIA DGX 系列官方 Architecture/Platform 文件。
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -68,14 +104,17 @@
 
 | 元件 | 數量 | ERoT/MCU | 職責 |
 |------|------|----------|------|
-| GPU (H100) | 8 | 每個 GPU 1 個 ERoT | GPU BIOS 保護、Attestation |
+| GPU (H100) | 8（常見 SXM 配置） | 每個 GPU 1 個 ERoT（常見設計） | GPU 韌體保護、Attestation |
 | NVSwitch | 4 | 每個 NVSwitch 1 個 ERoT | NVSwitch FW 保護 |
 | NIC (ConnectX-7) | 2 | 每個 NIC 1 個 ERoT | NIC FW 保護 |
 | Baseboard | 1 | Baseboard MCU/ERoT | CPU BIOS 保護、Power Sequencing |
-| BMC | 1 | N/A（BMC 自身有 Secure Boot）| 整體管理者 |
+| BMC | 1 | N/A（通常具備 Secure Boot）| 整體管理者 |
 | **合計** | | **~15 個 ERoT/MCU** | |
 
-> **面試要點**：一台 DGX 有 **十幾個 ERoT**，每個都需要你開發的韌體。
+> ⚠️ **待查證**：上表數量為面試口語化估算，實際會隨 SKU、板卡版本、是否整合某些安全功能而異。  
+> 待補來源：NVIDIA 官方 BOM / Service Manual / Platform Security 文件。
+>
+> **面試要點**：一台高階 DGX 可能有 **十幾個 ERoT/MCU 級管理節點**，你的工作通常會覆蓋其中一部分韌體與其管理整合。
 > BMC 透過 MCTP/SPDM/PLDM 跟每一個溝通 — 這是規模化的設計挑戰。
 
 ---
@@ -86,13 +125,13 @@
 
 ```
 NVLink：NVIDIA 自家的高速 GPU-to-GPU 互連技術。
-  - 比 PCIe 快很多（NVLink 4.0: 900 GB/s bidirectional per GPU）
+  - 相較傳統 PCIe 連線可提供更高 GPU 互連頻寬（實際數值依 GPU 世代而變）
   - 用於 GPU 之間直接通訊（不經過 CPU）
   - AI 訓練中，8 顆 GPU 需要頻繁交換 Gradient 資料
 
 NVSwitch：連接所有 GPU 的高速交換器。
   - 讓每個 GPU 可以直接跟任何其他 GPU 通訊
-  - DGX H100 有 4 個 NVSwitch
+  - 在常見 DGX H100 8-GPU 拓樸中可見 4 個 NVSwitch
 
 與 ERoT 的關係：
   - NVSwitch 上也有 ERoT → 保護 NVSwitch 韌體
@@ -123,15 +162,15 @@ NVSwitch：連接所有 GPU 的高速交換器。
 ### 3.1 為什麼 ERoT 參與 Power Sequencing
 
 ```
-安全啟動的前提：ERoT 必須在被保護元件之前完成初始化。
+安全啟動的一般前提：ERoT 通常需要在被保護元件之前完成初始化與最小驗證。
 
-時序要求：
+（以下時間軸為示意，非產品規格承諾）：
   t=0ms     電源供應開始
   t=10ms    ERoT MCU 上電 → 開始 Secure Boot
   t=50ms    ERoT 完成自身 Secure Boot
-  t=50-200ms ERoT 讀取並驗證 GPU SPI Flash 韌體
-  t=200ms   驗證通過 → ERoT 釋放 GPU Reset line
-  t=200ms+  GPU 開始啟動（使用已被 ERoT 驗證的韌體）
+  t=50-200ms ERoT 讀取並驗證受保護韌體
+  t=200ms   驗證通過 → ERoT 釋放 Reset line
+  t=200ms+  被保護元件開始啟動（使用已驗證韌體）
 
 如果 ERoT 和 GPU 同時上電？
   → GPU 可能在 ERoT 完成驗證前就讀取了 SPI Flash
@@ -181,7 +220,7 @@ DGX 有多個 GPU，每個 GPU 有一個 ERoT。BMC 管理整台伺服器。
 #### 良好回答 (80 分)
 
 ```
-DGX H100 的 MCU/ERoT 分佈：
+以常見 DGX H100 8-GPU 配置為例，MCU/ERoT 分佈可描述為：
   - 8 個 GPU ERoT → 保護 GPU BIOS
   - 4 個 NVSwitch ERoT → 保護 NVSwitch FW
   - 2 個 NIC ERoT → 保護 NIC FW
@@ -244,7 +283,7 @@ ERoT 先上電，驗證完才讓 GPU 啟動。如果太慢就用硬體加速。
 #### 良好回答 (80 分)
 
 ```
-Pre-boot 驗證的時間分析：
+Pre-boot 驗證的時間分析（示意估算）：
   - ERoT Secure Boot：~50ms
   - 讀取 GPU SPI Flash：取決於 Flash 大小和 SPI 速度
     4MB Flash @ 50MHz SPI = ~80ms（全部讀取）
@@ -257,6 +296,9 @@ Pre-boot 驗證的時間分析：
   
   最佳情況：~170ms（全硬體加速）
   最差情況：~430ms（全軟體）
+
+⚠️ 待查證：上述時間估算受 MCU 主頻、Flash 介面、簽章演算法與硬體加速器能力影響，不應當成通用指標。
+待補來源：晶片 datasheet、FW boot profiling 報告、平台 bring-up 量測記錄。
 
 如果驗證時間太長的最佳化策略：
   1. 只驗證關鍵區域：不驗整個 Flash，只驗 Boot Code Section

@@ -1,5 +1,37 @@
 # JTAG/SWD 除錯 — MCU 的「終極除錯工具」
 
+## 零基礎入口
+
+### 先備知識
+
+- 知道 MCU 程式會跑在實體板子，不是只有 IDE。
+- 了解 HardFault 是「執行到非法狀態」的結果，不是單一原因。
+- 聽過 JTAG/SWD 任一名詞即可。
+
+### 白話版
+
+JTAG/SWD 就像幫 MCU 接上「手術監視器」：你可以停住 CPU、看暫存器、追呼叫堆疊。這篇重點是建立除錯流程，不是背探針腳位。面試時你要能說：故障發生後，第一步看哪裡、怎麼縮小範圍。
+
+### OpenBMC 對照
+
+- OpenBMC 端常用 journal/log 追問題；MCU 端用 JTAG/SWD 看更底層狀態，兩者互補。
+- 若 BMC 收到 timeout，可往下對照 MCU task 卡住點與 fault register。
+
+### 最小練習
+
+1. 寫出 HardFault 排查 5 步驟（例如：讀 CFSR/HFSR、還原 PC/LR、定位函式）。
+2. 練習口述一次：SPDM timeout 時，如何從 BMC log 追到 MCU 停在哪個 task。
+3. 列出你手邊可用的 debug 工具與限制（量產板常無完整 JTAG）。
+
+### 常見卡點
+
+- 一開始就單步追太久，沒有先看 fault register 與 crash context。
+- 沒把「可重現條件」記錄下來，導致 debug 無法收斂。
+- 不知道 release build 與 debug build 行為差異。
+
+> ⚠️ 進階補充：下方 HardFault 與量產限制段落技術密度高，初學先記住標準排查順序。
+
+
 > JTAG (Joint Test Action Group) 和 SWD (Serial Wire Debug) 是 ARM Cortex-M 的
 > 標準除錯介面。它們讓你直接存取 CPU 暫存器和記憶體——
 > 這是 Linux 上 `gdb attach` 的 MCU 版本，但更底層、更強大。
@@ -36,7 +68,7 @@
 └─────────┘              └──────────┘            └──────────┘
 
 常見 Debug Probe：
-  - Segger J-Link：業界標準，最快、功能最全
+  - Segger J-Link：業界常見高階選項，效能與功能通常較完整
   - ST-Link：STM32 開發板內建，價格低
   - OpenOCD：開源 Debug Server，支援多種 Probe
   - CMSIS-DAP：ARM 開源標準，如 DAPLink
@@ -132,8 +164,8 @@ void hard_fault_handler_c(uint32_t *stack_frame) {
 ## 4. 量產後的除錯限制
 
 ```
-開發階段：JTAG/SWD 完全開放 → 可以單步執行、讀寫所有記憶體
-量產之後：JTAG/SWD 必須禁用 → 防止攻擊者讀取金鑰
+開發階段：JTAG/SWD 通常開放 → 可單步執行、讀寫記憶體
+量產之後：JTAG/SWD 通常會關閉或改為受控解鎖（Secure Debug）→ 降低金鑰外洩風險
 
 量產後怎麼除錯：
   1. Security Log：ERoT 內部記錄的故障日誌

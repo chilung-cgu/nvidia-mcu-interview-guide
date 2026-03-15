@@ -5,6 +5,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+race condition、critical section 概念。
+
+### 白話版
+mutex/semaphore/queue 各有場景，重點是限制共享狀態的同時不把系統鎖死。
+
+### OpenBMC 對照
+OpenBMC 多執行緒 daemon 也會用 lock；RTOS 差別在錯誤更快變成即時故障。
+
+### 最小練習
+把同一需求各用 mutex 與 queue 實作一次，比較可維護性。
+
+### 常見卡點
+ISR 裡誤用會阻塞的 primitive。
+
 ## 1. 完整比較表
 
 | 特性 | Mutex | Binary Semaphore | Counting Semaphore | Spinlock | Queue |

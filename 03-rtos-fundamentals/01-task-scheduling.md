@@ -4,6 +4,24 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+task/thread 概念、priority 基本觀念。
+
+### 白話版
+排程不只是輪流跑，而是讓關鍵任務在定義的期限內『有機會可預測地』完成。
+
+### OpenBMC 對照
+對照 OpenBMC service startup ordering：都是在安排「誰先做、誰可等待」。
+
+### 最小練習
+設計 3 個 task（sensor、comm、logger），給出 priority 與週期。
+
+### 常見卡點
+只看平均 CPU 使用率，不看 deadline miss。
+
 ## 1. Preemptive vs Cooperative Scheduling
 
 | 特性 | Preemptive (搶佔式) | Cooperative (協同式) |
@@ -17,7 +35,7 @@
 
 > **NVIDIA 面試答題**：「FreeRTOS 預設使用 Priority-based Preemptive Scheduling。
 > 同優先級的 Task 之間使用 Time Slicing（Round-Robin），每個 Tick 輪流執行。
-> 這是 Real-time 系統的標準做法，因為它保證高優先級 Task 的 Response Time 是確定的。」
+> 這是常見的 Real-time 系統做法；在負載可控、臨界區設計合理時，可讓高優先級 Task 的 Response Time 較可預測。」
 
 ---
 
@@ -63,7 +81,7 @@
 | **Ready** | 可以執行但正在等待 CPU | 剛建立、從 Blocked 恢復、被搶佔 |
 | **Running** | 正在 CPU 上執行 | Scheduler 選中（Ready 中最高優先級） |
 | **Blocked** | 等待某個事件（有超時限制） | `vTaskDelay`、`xQueueReceive`、`xSemaphoreTake` |
-| **Suspended** | 被無限期暫停（不會被 Scheduler 考慮） | `vTaskSuspend()`，只能被 `vTaskResume()` 恢復 |
+| **Suspended** | 被無限期暫停（不會被 Scheduler 考慮） | `vTaskSuspend()`，一般由 `vTaskResume()` 或 `xTaskResumeFromISR()` 恢復 |
 
 ---
 
@@ -119,7 +137,7 @@ void sensor_task_func(void *param) {
     // 初始化（只執行一次）
     sensor_init();
 
-    // 無限迴圈（Task 永遠不應該 return）
+    // 常見寫法是無限迴圈（多數情境不建議直接 return）
     for (;;) {
         int32_t temp = read_temperature();
         update_sensor_db(temp);

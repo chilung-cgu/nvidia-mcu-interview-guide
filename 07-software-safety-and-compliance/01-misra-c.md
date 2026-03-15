@@ -1,5 +1,37 @@
 # MISRA C — 安全關鍵系統的 C 語言規範
 
+## 零基礎入口
+
+### 先備知識
+
+- 會讀基本 C 語法（pointer、if/for、struct）。
+- 知道 embedded code 失誤可能造成安全風險，不只是程式 crash。
+- 理解 static analysis 是「先找風險再上板」。
+
+### 白話版
+
+MISRA C 可以想成「在高風險環境寫 C 的交通規則」。不是要你寫得最短，而是讓 code 在團隊中可審查、可預測、可驗證。面試重點是你是否能把規則連到風險：例如隱式轉型可能造成控制邏輯偏差。
+
+### OpenBMC 對照
+
+- OpenBMC 雖不全面強制 MISRA，但很多規則精神一致：明確型別、錯誤處理、邊界檢查。
+- 若你做過 firmware/driver，可舉例如何在 CI 加入 clang-tidy/cppcheck 近似 MISRA 的檢查策略。
+
+### 最小練習
+
+1. 找一段你自己的 C 程式（30-50 行），列出 3 個可能違反 MISRA 精神的寫法。
+2. 針對每一點補上「風險→修正」對照。
+3. 練習口述：為什麼這是 safety 問題而不只是 coding style。
+
+### 常見卡點
+
+- 把 MISRA 當背誦題，不會連到實際 bug 風險。
+- 只說「工具會抓」，但答不出人工 review 要看什麼。
+- 忽略 deviation process（何時可例外、如何記錄）。
+
+> ⚠️ 進階補充：下方規則細項與題解屬於進階審查能力，初學可先掌握「規則背後的風險模型」。
+
+
 > MISRA C 是汽車與安全關鍵產業的 C 語言 Coding Standard。
 > 雖然 ERoT 不是汽車產品，但 NVIDIA 對安全韌體的品質要求同等嚴格。
 > 面試不會考你背規則編號，但會考你 MISRA C 的**核心精神**和**影響你寫程式的方式**。
@@ -28,9 +60,9 @@ MISRA C = 一套針對 C 語言的程式碼規範，目的是：
 
 | 類別 | 說明 | 範例 |
 |------|------|------|
-| **Mandatory** | 必須遵守，不得偏差 | 不得使用 `goto` |
-| **Required** | 必須遵守，可申請偏差 (Deviation) | 不得使用動態記憶體（`malloc`/`free`）|
-| **Advisory** | 建議遵守 | 函式不宜超過一個 return 語句 |
+| **Mandatory** | 必須遵守，不可偏差 | 例如：不得違反語言層級限制（依版本規則定義） |
+| **Required** | 應遵守，可申請偏差 (Deviation) | 例如：限制動態記憶體配置函式（如 Rule 21.3） |
+| **Advisory** | 建議遵守，可依情境調整 | 例如：`goto` 不建議使用（如 Rule 15.1） |
 
 ---
 
@@ -136,7 +168,7 @@ if (ok1 && ok2) { ... }
 
 | 工具 | 類型 | MISRA 支援 | 常見場景 |
 |------|------|-----------|---------|
-| **Coverity** | 商用 | 完整 | NVIDIA 內部使用（推測）|
+| **Coverity** | 商用 | 完整 | 大型企業常見選項 |
 | **Polyspace** | 商用 (MathWorks) | 完整 | 汽車/航太產業 |
 | **PC-lint Plus** | 商用 | 完整 | 嵌入式產業廣泛使用 |
 | **cppcheck** | 開源 | 部分 | CI/CD 整合 |
@@ -144,7 +176,7 @@ if (ok1 && ok2) { ... }
 | **GCC -Wall -Wextra -Wpedantic** | 開源 | 間接 | 基本的編譯器警告 |
 
 > **面試要點**：至少知道 Coverity 和 cppcheck。
-> 如果你在 OpenBMC 中用過 clang-tidy 或 Coverity scan，一定要提。
+> 如果你在 OpenBMC 中用過 clang-tidy 或 Coverity scan，建議主動提及具體案例。
 
 ---
 

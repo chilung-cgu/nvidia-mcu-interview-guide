@@ -5,11 +5,32 @@
 
 ---
 
+
+## 零基礎入口
+
+### 先備知識
+priority scheduling、mutex 基本操作。
+
+### 白話版
+優先權反轉是高優先任務被低優先任務間接拖住；常被忽略但很致命。
+
+### OpenBMC 對照
+可對照 OpenBMC：關鍵 watchdog 路徑被低優先背景工作拖慢的風險。
+
+### 最小練習
+畫出三任務（H/M/L）時間線，示範 inversion 與 priority inheritance 前後差異。
+
+### 常見卡點
+以為調高高優先任務就能解決所有延遲。
+
+
+> ⚠️ 進階補充：以下段落保留原本的進階細節，第一輪可先讀完「零基礎入口」，第二輪再深讀。
+
 ## 1. 問題定義
 
 ```
 Priority Inversion：高優先級 Task 被低優先級 Task 間接阻塞。
-這違反了 Priority-based Scheduling 的基本保證。
+這會破壞 Priority-based Scheduling 對延遲可預測性的前提。
 ```
 
 ---
