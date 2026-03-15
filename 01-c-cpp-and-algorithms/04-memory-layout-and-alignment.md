@@ -117,10 +117,9 @@ ARM Cortex-M 對「不對齊存取」的容忍度會因核心版本與設定而�
 在 Cortex-M0/M0+ 上，未對齊 halfword/word 存取通常會觸發 Fault；在 Cortex-M3/M4/M33 上多數情況可由硬體處理，
 但可能造成額外週期，且若設定 `UNALIGN_TRP=1` 仍可能觸發 UsageFault。
 
-> ⚠️ 待查證：不同廠商 MCU 對未對齊存取的實際行為可能受 AHB/APB bridge、匯流排寬度與 `CCR.UNALIGN_TRP` 設定影響。  
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> 建議查閱：ARMv6-M/ARMv7-M/ARMv8-M Architecture Reference Manual，關鍵字 `unaligned access`, `UNALIGN_TRP`；
-> 以及目標晶片 Reference Manual 的「System Control Block / Configuration and Control Register」章節。
+> 參考：`SCB->CCR.UNALIGN_TRP` 的欄位名稱/位元位置可在 Arm 官方維護的 CMSIS 標頭檔確認（搜尋 `SCB_CCR_UNALIGN_TRP`）：  
+> - https://raw.githubusercontent.com/ARM-software/CMSIS_5/develop/CMSIS/Core/Include/core_cm4.h  
+> 架構語意（哪些核心支援未對齊、是否會 fault、以及陷阱設定）請以 ARMv6‑M/ARMv7‑M/ARMv8‑M Architecture Reference Manual 與目標 MCU reference manual 為準。
 
 ---
 

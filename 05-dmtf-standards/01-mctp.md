@@ -148,14 +148,18 @@ EID vs Physical Address 的關係：
 ```
 MCTP 的最大 Payload 由底層 Binding 決定：
 
-  Binding        最大 Transport Unit (MTU)
+  Binding        備註（重點）
   ─────────────────────────────────────────
-  SMBus          64 bytes（受 SMBus Block Read/Write 限制）
-  I3C            規格上可支援較大傳輸單元（實作常見限制在 256~4096）
+  SMBus/I2C       受 SMBus/I2C 傳輸機制與 binding 定義限制，常需要碎片化
+  I3C             受 I3C 傳輸能力與 binding 定義限制，仍可能需要碎片化
+  PCIe VDM        與 PCIe payload 能力（如 MPS）與 binding 定義相關
 
-> ⚠️ 待查證：各 binding 的實際 MTU 受控制器/驅動/韌體實作限制，非單一固定值。
-> 待補來源：DSP0236、DSP0233 與平台驅動實測
-  PCIe VDM      64-4096 bytes（取決於 TLP Max Payload Size）
+> 重點：**MCTP 是否需要碎片化不是拍腦袋的固定值**，而是由「你用哪一種 transport binding」與「你的控制器/韌體實作」共同決定。
+> 參考（可公開）：
+> - MCTP Base Specification：<https://www.dmtf.org/dsp/DSP0236>
+> - MCTP SMBus/I2C Transport Binding：<https://www.dmtf.org/dsp/DSP0237>
+> - MCTP I3C Transport Binding：<https://www.dmtf.org/dsp/DSP0233>
+> - PMCI WG（列出 MCTP 協定套件與相關文件入口）：<https://www.dmtf.org/standards/pmci>
 
 PLDM FW Update 的韌體 Image 可能有 MB 級 → 必須拆成多個 MCTP Fragment。
 ```

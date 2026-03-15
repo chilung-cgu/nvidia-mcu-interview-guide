@@ -144,8 +144,7 @@ void process_mctp_packet(const uint8_t *buf, size_t len) {
 
 工具：CBMC (C Bounded Model Checker)、Frama-C、KLEE
 
-⚠️ 待查證：Boot ROM 代碼量與是否可更新屬平台細節，需以實際 SoC 設計資料為準。  
-待補來源：晶片安全架構文件、Boot ROM 更新策略文件。
+Boot ROM 的代碼量與是否可更新屬平台細節；面試回答建議把 ROM 當成「極難更新、應維持極簡」的信任起點，並強調你會以目標 SoC 的安全架構文件/勘誤確認更新策略與限制。
 ```
 
 ### 優秀回答 (95 分)

@@ -153,10 +153,8 @@ UART 沒有共用 Clock（不像 SPI 有 SCLK），
 常見工程經驗：總誤差（TX+RX）若超過幾個百分點，通訊錯誤率會明顯升高。
 這就是為什麼高速 UART 通訊通常需要外部晶振或更精準時鐘源。
 
-> ⚠️ 待查證：可容忍誤差（例如 ±2% / ±3%）與 oversampling 設定、資料位數、
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> parity、線材品質、收發器實作都有關。請以目標 MCU UART 章節（關鍵字：`baud rate tolerance`,
-> `oversampling`, `receiver sampling`）與對端裝置 datasheet 為準。
+> 這段沒有通用的「±X%」標準答案：可容忍誤差是**兩端 UART 實作 + oversampling + frame 格式（資料位/stop/parity）+ 時鐘源誤差**共同決定。
+> 面試時建議把重點放在「如何評估與驗證」：查目標 MCU UART 章節（`baud rate tolerance`, `oversampling`, `receiver sampling`）、對端裝置 datasheet，並用 logic analyzer/示波器量測位元時間與錯誤率。
 ```
 
 ---

@@ -43,11 +43,8 @@ OpenBMC 安全功能（secure update、measured boot）可直接映射到 EROT �
 
 ## 查核註記（audit-modules-03-05）
 
-- 已完成：用語去絕對化、核心流程補強、風險數值加註 `⚠️ 待查證`。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-- 仍需補證：效能數據（ms 級延遲）、部分容量與平台參數（MTU/OTP/Flash page）需以目標平台文件或實測覆核。
-- 閱讀建議：先依零基礎路徑建立全局，再回到各篇的 `⚠️ 待查證` 條目補齊來源。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 已完成：用語去絕對化、核心流程補強；高風險數字改為「平台相依 + 量測/查核點」表述，避免把示意值寫成規格承諾。
+- 若後續新增或遇到仍缺證據的高風險陳述，請依 [fact_check_walkthrough.md](../fact_check_walkthrough.md) 的格式加「待查證標記」，並納入 `FACT_BACKLOG.md` 追蹤。
 
 ## 本模組架構
 

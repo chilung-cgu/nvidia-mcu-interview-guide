@@ -36,7 +36,7 @@
 | 會看不會講 | 缺少口語化輸出訓練 | 做 60 秒口頭解釋錄音，聽完重講一次 | [PROGRESS.md](PROGRESS.md)、[09](09-behavioral-interview/) |
 | 白板題容易超時 | 解題模板不固定 | 固定流程：需求→邊界→資料結構→偽碼→驗證 | [01](01-c-cpp-and-algorithms/)、[10](10-mock-interviews/) |
 | 讀完隔天忘光 | 沒有輸出物 | 每章至少留 1 份輸出物（圖、表、口述稿） | [LEARNING_PATH_ZERO_BASE.md](LEARNING_PATH_ZERO_BASE.md) |
-| 害怕被追問版本/數字 | 缺乏可驗證來源 | 對高風險陳述加 `⚠️ 待查證` 並補來源 | [fact_check_walkthrough.md](fact_check_walkthrough.md) |
+| 害怕被追問版本/數字 | 缺乏可驗證來源 | 對高風險陳述加「待查證標記」並補來源方向 | [fact_check_walkthrough.md](fact_check_walkthrough.md) |
 > 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
 
 ---

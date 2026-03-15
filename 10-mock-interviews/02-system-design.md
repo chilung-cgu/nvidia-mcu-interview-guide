@@ -95,8 +95,7 @@
 
 15-25 分鐘：解釋 Boot Flow + 決策
   1. ROM 驗 Bootloader（不可更新 → 極簡）
-     ⚠️ 待查證：是否有形式驗證需依公司流程與安全要求決定
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+     形式驗證是否納入流程取決於公司安全要求與成本/時程；答題時可強調「對最核心、最難更新的安全邏輯提升保證等級」的原則。
   2. Bootloader 驗 App（可更新 → 可含更複雜邏輯）
   3. A/B Scheme + Boot Try Counter → 防止 Bricking
   4. OTP/安全計數器 → Anti-Rollback（寫入時機需依失敗復原策略設計）
@@ -150,8 +149,9 @@
 │    Heap:     ~4KB (FreeRTOS Heap)                        │
 │    ──────                                                 │
 │    Total:    ~21KB（估算值）                              │
-│             ⚠️ 待查證：是否可行取決於實際 MCU/RTOS 配置   │
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+│  可行性取決於實際 MCU/RTOS 配置與負載（RAM/Flash、排程、I/O 速率）│
+│  面試回答可用「怎麼驗證」取代「背一個數字」：列出你會量測/估算的項目 │
+│  （stack watermark、heap peak、queue 深度、worst-case latency 等）│
 │                                                           │
 │  Key Design Decisions:                                    │
 │  1. Watchdog 最高優先級 → 即使其他 Task 卡死也能 Reset   │
@@ -159,8 +159,8 @@
 │  3. SPDM/PLDM 同一 Task → 共用 MCTP Session 狀態        │
 │  4. Integrity 最低優先級 → 不影響即時回應                │
 │  5. 所有 Stack 靜態配置 → 有助降低動態記憶體風險          │
-│     ⚠️ 待查證：是否符合 MISRA C 仍需完整規則檢查          │
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+│  合規補充：是否符合 MISRA C 需要用公司指定的規則集與工具跑完整檢查，│
+│  並依 deviation 流程留存可追溯證據（僅靠「看 code」不足以下結論）│
 └──────────────────────────────────────────────────────────┘
 ```
 

@@ -75,9 +75,9 @@ QA 重點是把協定細節講成決策邏輯：為什麼此場景選這個 bus�
 > - 接近閾值電壓時的不確定狀態
 > - 間歇性通訊錯誤」
 
-> ⚠️ 待查證：上拉阻值與 sink current 上限需以目標匯流排電壓、裝置 datasheet 與 I2C 規範
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> （關鍵字：`rise time`, `bus capacitance`, `IOL`, `VOL`）為準，不可只套固定阻值。
+> 上拉阻值沒有「固定通用值」：需要同時滿足 **rise time**（由匯流排電容 + 上拉決定）與 **Low 電平灌電流能力**（由裝置 IOL/VOL 能力決定）。
+> 參考（可公開）：NXP UM10204（I2C-bus specification and user manual）第 7.1 節 Pull-up resistor sizing（含 Rp(max) 與 bus capacitance 的推導與圖表）：<https://www.nxp.com/docs/en/user-guide/UM10204.pdf>
+> 實作上再對照目標裝置 datasheet 的 IOL/VOL 與匯流排電壓，算出可行的 Rp 範圍。
 
 ---
 

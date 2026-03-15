@@ -339,8 +339,7 @@ Level 3 — 供應鏈攻擊者：
    - 寫入是按 Page（256 bytes）
    - 多數 NOR Flash 擦除後 bit 為 1，寫入通常是 1→0（仍需以器件規格為準）。
 
-> ⚠️ 待查證：Flash 寫入原子性與 page 大小為器件相依。
-> 待補來源：目標 Flash datasheet
+> 註：Flash 的 page size、program/erase 粒度與掉電行為都是器件相依；更新設計前務必以目標 Flash datasheet/勘誤為準，並把「最後一步 commit」設計成最小原子寫入單位。
 
    原子性策略：
    a) Metadata First：

@@ -72,9 +72,9 @@
 
 ## 🧾 待補來源清單（FACT_BACKLOG）
 
-當文件內出現 `⚠️ 待查證`，代表這段內容需要你後續用「官方規範 / datasheet / 原始碼 / 實測」落版。
+當文件內出現「待查證標記」（格式見 [fact_check_walkthrough.md](fact_check_walkthrough.md)），代表這段內容仍缺可追溯證據；請用「官方規範 / datasheet / 原始碼 / 實測」落版後移除標記。
 
-- 彙整入口：`FACT_BACKLOG.md`（本階段會自動生成）
+- 彙整入口：`FACT_BACKLOG.md`（執行 `python3 tools/generate_fact_backlog.py` 重新生成）
 
 ---
 
@@ -119,8 +119,8 @@
 
 ### 情境 D：規格看了很多，怕自己記錯
 - 先看 [fact_check_walkthrough.md](fact_check_walkthrough.md) 的查核原則。
-- 對版本、速率、欄位定義、硬體細節一律先標 `⚠️ 待查證`，再補官方來源。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 對版本、速率、欄位定義、硬體細節先加「待查證標記」（見 [fact_check_walkthrough.md](fact_check_walkthrough.md)），並在同段落寫下你要補的證據方向；補齊後再移除。
+> 待補來源方向：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
 
 ### 情境 E：連續兩週進度停滯
 - 暫停新章節輸入，先補「上一階段過關標準」未完成項目。

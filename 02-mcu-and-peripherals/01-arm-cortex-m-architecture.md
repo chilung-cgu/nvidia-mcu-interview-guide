@@ -37,12 +37,7 @@ Cortex-M 架構是 MCU 思維的地圖：哪些事在硬體幫你做，哪些要
 | TrustZone | 無 | 無 | 無 | **有** |
 | Unaligned Access | 多數情況不支援（常見為 Fault） | 多數可支援（可設定陷阱） | 多數可支援（可設定陷阱） | 多數可支援（可設定陷阱） |
 
-> ⚠️ 推測：NVIDIA ERoT 可能使用 Cortex-M33（因為常見於具 TrustZone 的安全 MCU），
-> 但公開產品實作仍以官方資料為準。面試回答可先用 Cortex-M4/M33 共同機制，再明確說明差異。
->
-> ⚠️ 待查證：若要引用特定核心型號、FPU 規格、pipeline 細節，請查  
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> ARM Cortex-M33 TRM（關鍵字：`pipeline`, `FP extension`, `unaligned access`）與目標 SoC 官方技術文件。
+> 註：實際 ERoT 使用的 Cortex-M 核心型號依產品而定。面試回答建議先把 Cortex-M 共通機制（例外模型、堆疊、MPU/TrustZone 概念）說清楚，再補「不同核心/選配（FPU/DSP/TrustZone）」的差異點，並明確指出需以目標 SoC 技術文件為準。
 
 ---
 

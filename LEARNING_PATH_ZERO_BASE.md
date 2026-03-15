@@ -9,8 +9,8 @@
 
 - 每週可投入至少 6 小時（低於此時數請把時程拉長 1.5~2 倍）。
 - 願意以「輸出物」驗證學習，而非只看懂文字。
-- 遇到高風險敘述（版本、速率、欄位、SoC 細節）會主動標 `⚠️ 待查證`。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 遇到高風險敘述（版本、速率、欄位、SoC 細節）會主動加「待查證標記」（格式與範本見 [fact_check_walkthrough.md](fact_check_walkthrough.md)）。
+> 待補來源方向：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
 
 ---
 
@@ -120,8 +120,8 @@
 
 ### 失敗情境與回退
 - 若比較表無法涵蓋「至少 1 個失敗情境 + 1 個替代方案」，回退 Stage 2 複習同步與排程。
-- 若遇到速率/版本爭議，標註 `⚠️ 待查證` 並補 [fact_check_walkthrough.md](fact_check_walkthrough.md) 要求的來源。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+- 若遇到速率/版本爭議，請依 [fact_check_walkthrough.md](fact_check_walkthrough.md) 的格式加「待查證標記」，並在同段落寫下待補來源方向。
+> 待補來源方向：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
 
 ---
 
@@ -143,12 +143,7 @@
 
 ### 失敗情境與回退
 - 若無法解釋「攻擊面 → 防禦點 → 殘餘風險」，先回 04 再看 05。
-- 若涉及版本欄位細節但無證據，必須加：
-
-```markdown
-⚠️ 待查證：目前缺少可追溯證據。
-待補來源：<官方規範章節 / 原始碼路徑 / 實測紀錄>
-```
+- 若涉及版本欄位細節但無證據，請直接套用 [fact_check_walkthrough.md](fact_check_walkthrough.md) 的標記格式（同段落附上待補來源方向），並把該條目納入 `FACT_BACKLOG.md` 追蹤。
 
 ---
 

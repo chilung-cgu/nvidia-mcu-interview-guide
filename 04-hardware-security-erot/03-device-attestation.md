@@ -127,8 +127,8 @@ Layer 2:   Application       ← 收到 Alias Key，用於 SPDM Attestation
 > 這裡的關鍵字是：**硬體暫存器的 Lock-down (Write-Once 或 Read-Lock) 機制**。
 > 當 Layer 0 完成 `CDI` 推導後，控制 UDS 讀取權限的硬體暫存器就會被立刻設定為「Lock」狀態。這種 Lock 是在**實體硬體層面**生效的，一旦鎖定，直到下次硬體 Reset 前都無法解開。因此，後續執行的 Bootloader 和 Application 即使擁有最高軟體特權，在正確啟用硬體 lock 的前提下，後續軟體層通常無法再讀取 UDS。
 
-> ⚠️ 待查證：UDS lock-down 行為取決於 SoC 安全控制器與 fuse/寄存器設計。
-> 待補來源：目標晶片 Security Reference Manual
+> **平台相依提醒**：是否存在（以及如何實作）UDS 的讀取封鎖/鎖定（lock-down）機制，取決於 SoC 的安全控制器與 fuse/寄存器設計。
+> 面試回答建議用「原理 + 查核點」：指出你會去查目標晶片的 Security Reference Manual/SoC TRM（例如 key ladder、access control、write-once lock、secure world gating），並說明若沒有硬體鎖定，僅靠軟體特權隔離通常不夠。
 
 ---
 

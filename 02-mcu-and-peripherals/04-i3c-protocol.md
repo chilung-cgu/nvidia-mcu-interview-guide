@@ -31,18 +31,18 @@ I3C 是 I2C 的現代化版本：更快、可動態位址、支援 in-band inter
 | 特性 | I2C | I3C |
 |------|-----|-----|
 | **線路** | SCL + SDA (Open-Drain) | SCL + SDA (Push-Pull + Open-Drain 混合) |
-| **速率** | 100K / 400K / 1M Hz | SDR 常見可到 12.5 MHz；HDR 依模式而定 |
+| **速率** | 100K / 400K / 1M Hz | 依 mode（SDR/HDR）與實作而異；一般會比 I2C 更高，但**不建議背固定數字** |
 | **定址** | 7-bit 靜態 (硬體設定) | 7-bit **動態分配** (DAA) |
 | **中斷通知** | 需要額外的 IRQ pin | **In-Band Interrupt (IBI)** — 不需額外線 |
 | **Hot-Join** | 不支援 | 支援（裝置可在執行時加入匯流排） |
 | **向後相容** | - | 可與部分 Legacy I2C 裝置共存（有條件） |
 | **供電** | 無標準 | 支援 (可選) |
-| **資料保護** | SMBus PEC (可選) | SDR 以 parity/協定機制為主，部分 HDR 模式有額外保護 |
+| **資料保護** | SMBus PEC (可選) | 依 mode 與裝置能力而異（規格定義 + 實作落差都要考慮） |
 | **廣播** | 無 | Common Command Code (CCC) |
 
-> ⚠️ 待查證：I3C 各模式最高速率與資料保護細節需以 MIPI I3C Basic / I3C 規範版本為準。  
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> 建議查閱關鍵字：`SDR`, `HDR-DDR`, `HDR-TSP`, `Backward Compatibility`, `Error Detection`。
+> 參考（可公開）：
+> - MIPI Alliance 規格總覽（I3C 規格屬其中一項；詳細條文通常需依 MIPI 發布版本為準）：<https://www.mipi.org/specifications>
+> - DMTF：MCTP over I3C Transport Binding（雖為 MCTP binding，但可作為「平台管理領域確實使用 I3C」的公開佐證）：<https://www.dmtf.org/dsp/DSP0233>
 
 ---
 
@@ -208,6 +208,4 @@ ERoT MCU (I3C Master)
 > 4. **CCC 與共存策略**：CCC 是 I3C 裝置語意，Legacy I2C 不解析 CCC。
 >    主控器必須依控制器能力選擇正確傳輸型態，避免 legacy 裝置誤判 bus 狀態。」
 
-> ⚠️ 待查證：混合匯流排在特定控制器上的限制（例如是否支援 clock stretching、HDR 模式可否與 Legacy 裝置並存）
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> 必須查目標 MCU 的 I3C Controller 章節與 MIPI I3C spec 的 `Mixed Bus` 相關段落。
+> 混合匯流排的限制通常取決於兩件事：**(1) 目標 I3C controller 的硬體能力/勘誤**、**(2) MIPI I3C 規範對 Mixed Bus 的要求**。實作前務必對照目標 MCU reference manual（I3C controller 章節）與 MIPI I3C 規範。公開入口可參考：https://www.mipi.org/specifications

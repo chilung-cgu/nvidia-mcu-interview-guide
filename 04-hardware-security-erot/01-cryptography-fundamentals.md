@@ -83,8 +83,7 @@ Plaintext → [加密] → Ciphertext → [解密] → Plaintext
 > 而 ECDSA P-256 只需 **幾十毫秒**。
 > 這也是許多 ERoT/RoT 設計偏好 **ECC (ECDSA)** 的主要原因之一。
 
-> ⚠️ 待查證：上述 RSA/ECDSA 延遲數字為經驗值，受硬體加速器、曲線實作、編譯優化影響很大。
-> 待補來源：目標 SoC benchmark 報告（mbedTLS/PSA 或廠商 SDK 測試數據）
+> 延遲沒有通用固定值：取決於是否有硬體加速、演算法/曲線實作、編譯選項與金鑰/憑證大小。若要給數字，請以目標平台 benchmark 或廠商 SDK 測試報告為準。
 
 ### 1.3 雜湊函數 (Hash Function)
 
@@ -301,19 +300,17 @@ ECDSA vs RSA 在 MCU 上的差異：
 |------|-------------|----------|
 | 金鑰長度 | 256 bits | 2048 bits |
 | 同等安全性 | 128 bits | 112 bits |
-| 簽章驗證速度 (Cortex-M4) | ~30ms | ~500ms |
-| RAM 使用 | ~2KB | ~8KB |
-| Flash 使用 (Public Key) | 64 bytes | 256 bytes |
+| 簽章驗證速度 (Cortex-M4) | 取決於實作/加速器 | 取決於實作/加速器 |
+| RAM 使用 | 依實作而異（通常較省） | 依實作而異（通常較吃） |
+| Flash 使用 (Public Key) | 依格式而異 | 依格式而異 |
 
-在 MCU 上，RAM 和 Flash 都是稀缺資源。
-ECDSA 用 1/4 的金鑰長度提供更高的安全性，運算速度快 10 倍以上。
+在 MCU 上，RAM 和 Flash 都是稀缺資源。相較於 RSA，ECC 類演算法通常能用較短金鑰達到相近安全等級，因此常見於受限裝置。
 
-**⚠️ 面試關鍵補充：Hardware vs Software 加速的數量級對比**
-面試官非常看重你是否理解「純軟體」與「硬體加速」在 Boot Time 上的巨大落差。
-如果沒有 Hardware Crypto Engine，純軟體（如 mbedTLS）在 Cortex-M4 跑 RSA-2048 驗證可能需要 **>1000ms**，這會造成嚴重的 Boot 延遲，甚至觸發看門狗重置 (Watchdog Reset) 導致無法開機。相對地，ECDSA P-256 若配合硬體加速 (Hardware Crypto Accelerator)，驗證時間可驟降至 **<10ms**。在多數有 Boot Time 限制的 ERoT 專案中，硬體加速通常是務實選項。
+**⚠️ 面試關鍵補充：Hardware vs Software 加速的量測思維**
+面試官非常看重你是否理解「純軟體」與「硬體加速」在 Boot time 上的落差。
+如果沒有硬體加速器，純軟體驗簽的成本可能非常高（尤其是大整数運算），很容易把 boot time 拉長並造成看門狗/啟動時序壓力。若有硬體加速器（或專用 crypto engine + DMA），驗簽延遲通常可大幅下降。
 
-> ⚠️ 待查證：`>1000ms` 與 `<10ms` 屬示意級數值，不可直接當成規格承諾。
-> 待補來源：目標平台啟動量測記錄（含金鑰長度、影像大小、是否使用 DMA/crypto engine）
+面試時建議用「量測思維」回答：說明你會在目標平台的固定條件下量測（金鑰長度、憑證鏈、影像大小、是否使用 crypto engine、編譯選項），再把結果回填到 boot profiling 與容量規劃。
 
 不用對稱加密做簽章驗證的原因：
 如果用 HMAC，MCU 必須存放 Shared Secret。

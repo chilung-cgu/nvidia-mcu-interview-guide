@@ -429,13 +429,11 @@ BMC 開機後的 Multi-Device Attestation 流程：
 5. 效能最佳化（8 個 ERoT 的規模化考量）：
 
    - 循序 vs 平行：
-     如果 8 個 ERoT 都在同一條 I3C Bus 上 → 只能循序
-     如果 BMC 有多條 I3C Bus（如 2 條，每條 4 個）→ 可以平行
-     每個 SPDM 完整 Attestation 常見估算約 200-500ms
-     → 循序：2-4 秒；平行（2 路）：1-2 秒
+     如果多個 ERoT 都在同一條 I3C Bus 上 → 多數情況只能循序（至少在 bus 使用上會互斥）
+     如果 BMC 有多條 I3C Bus（或多個獨立鏈路）→ 有機會做平行
 
-> ⚠️ 待查證：上述時間為容量估算，會受憑證長度、Crypto 加速、Bus 拓樸與並行策略影響。
-> 待補來源：平台量測報告（含測試條件）
+     重要：SPDM attestation 的延遲高度依賴「憑證鏈長度、MCTP transport MTU、硬體加速、RTOS 負載、並行策略」。
+     容量規劃不要背固定毫秒/秒數，應以 boot profiling + trace（含測試條件）為準。
 
    - Session Reuse：
      首次做完 SPDM Authentication 後，建立 Secured Session
@@ -444,14 +442,11 @@ BMC 開機後的 Multi-Device Attestation 流程：
 
 6. Boot Time 的安全 vs 效能權衡：
 
-   | 策略 | Boot Time | 安全性 |
-   |------|-----------|--------|
-   | BMC 等所有 Attestation 完成再放行 | ~5 秒 | 最高 |
-   | BMC 放行啟動，背景做 Attestation | ~0 秒 | 中（有短暫信任空窗）|
-   | 分級：先 Attest GPU，Host BIOS 延後 | ~2 秒 | 高 |
-
-> ⚠️ 待查證：表中時間為示意值，需依實際平台啟動流程與並行度重估。
-> 待補來源：Boot profiling / SPDM trace
+   | 策略 | Boot Time（相對） | 安全性 |
+   |------|------------------|--------|
+   | BMC 等所有 Attestation 完成再放行 | 較慢 | 最高 |
+   | BMC 放行啟動，背景做 Attestation | 較快 | 中（有短暫信任空窗）|
+   | 分級：先 Attest GPU，Host BIOS 延後 | 折衷 | 高 |
 
    NVIDIA DGX 可能採用「分級策略」：
    安全關鍵元件（GPU ERoT）先 Attest，

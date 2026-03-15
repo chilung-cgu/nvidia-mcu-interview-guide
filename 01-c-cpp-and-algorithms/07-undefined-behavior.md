@@ -56,8 +56,8 @@ union {
 } converter;
 converter.f = float_val;
 uint32_t reg_val = converter.u; 
-// ⚠️ 待查證：union type punning 在 C 的不同標準與編譯器文件中有實作定義差異，
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+// 注意：union type punning 在可攜性上有風險（C/C++、編譯器與最佳化可能影響行為）。
+// 若你追求可攜與可預測，建議優先用 memcpy（或 C++20 的 std::bit_cast）。
 // 某些情況能運作但可攜性不如 memcpy。C++ 中也有別名規則限制與 active member 議題。
 // 在跨編譯器/跨語言專案，建議優先使用 memcpy（或 C++20 的 std::bit_cast）。
 ```

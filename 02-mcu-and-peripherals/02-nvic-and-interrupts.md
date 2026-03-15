@@ -181,23 +181,12 @@ void USART1_IRQHandler(void) {
 
 ## 5. 中斷延遲 (Interrupt Latency)
 
-```
-中斷發生                ISR 開始執行
-    │                       │
-    ├── 硬體壓棧 (12 cycles) ─┤
-    ├── 取得向量 (若 Flash wait state) ─┤
-    ├── Pipeline flush ────────┤
-    │                       │
-    ◄───── Interrupt Latency ─────►
-    
-Cortex-M3/M4: 常見最短約 12 cycles（zero wait state）
-Cortex-M0:    常見最短約 15~16 cycles（依實作）
-```
+中斷延遲的主要組成包含：硬體壓棧/向量取指/管線刷新；實際延遲會受 Flash wait states、匯流排仲裁、（若有）FPU lazy stacking 與廠商實作影響。
 
-> ⚠️ 待查證：實際 interrupt latency 受 Flash wait states、匯流排仲裁、FPU lazy stacking、
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> 以及廠商實作影響。建議查閱 ARM TRM（關鍵字：`exception entry latency`, `tail-chaining`）
-> 與目標 MCU reference manual 的 NVIC/SCB 章節。
+面試時建議不要背固定 cycles，而是：
+- 先說明 latency 的組成與 tail-chaining 的效果
+- 再說你會如何在目標平台量測（DWT cycle counter 或 GPIO toggle + logic analyzer）
+- 最後列出影響因子（Flash/匯流排/臨界區/ISR 長度）
 
 ### Tail-Chaining 優化
 

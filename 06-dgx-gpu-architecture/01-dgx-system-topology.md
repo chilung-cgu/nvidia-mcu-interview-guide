@@ -283,22 +283,13 @@ ERoT 先上電，驗證完才讓 GPU 啟動。如果太慢就用硬體加速。
 #### 良好回答 (80 分)
 
 ```
-Pre-boot 驗證的時間分析（示意估算）：
-  - ERoT Secure Boot：~50ms
-  - 讀取 GPU SPI Flash：取決於 Flash 大小和 SPI 速度
-    4MB Flash @ 50MHz SPI = ~80ms（全部讀取）
-  - SHA-256 Hash 計算：
-    硬體加速：~10ms for 4MB
-    純軟體：~100ms for 4MB
-  - ECDSA 驗簽：
-    硬體加速：~30ms
-    純軟體：~200ms
-  
-  最佳情況：~170ms（全硬體加速）
-  最差情況：~430ms（全軟體）
+Pre-boot 驗證的時間分析（拆解思路，不背數字）：
+  - ERoT 自身 secure boot（取決於 image size、驗簽與 anti-rollback 設計）
+  - 讀取 GPU SPI Flash（取決於 flash size、介面速度、是否 DMA、是否需多次 seek）
+  - Hash 計算（取決於資料量與是否有硬體 hash/crypto engine）
+  - 簽章驗簽（取決於演算法、金鑰/憑證格式、是否有硬體加速）
 
-⚠️ 待查證：上述時間估算受 MCU 主頻、Flash 介面、簽章演算法與硬體加速器能力影響，不應當成通用指標。
-待補來源：晶片 datasheet、FW boot profiling 報告、平台 bring-up 量測記錄。
+容量規劃建議：在目標平台做 boot profiling（清楚記錄條件），把瓶頸拆成 I/O、crypto、與排程/並行策略三類，再逐一優化。
 
 如果驗證時間太長的最佳化策略：
   1. 只驗證關鍵區域：不驗整個 Flash，只驗 Boot Code Section

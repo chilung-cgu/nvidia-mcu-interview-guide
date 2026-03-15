@@ -194,10 +194,7 @@ void bootloader_main(void) {
 │                │  │ Version          │  │  │  ← Anti-rollback 檢查
 │                │  │ Image Size       │  │  │
 │                │  │ Entry Point      │  │  │  ← 跳轉地址
-│                │  │ Public Key       │  │  │  ← 常見為 256 bytes（依憑證/格式而異）
-
-> ⚠️ 待查證：實際 header 欄位大小與格式依產品 manifest 定義。
-> 待補來源：專案 image format 規格
+│                │  │ Public Key       │  │  │  ← 依 image format 而異（raw key / cert / key id 等）
 │                │  │ Firmware Digest  │  │  │  ← SHA-256 of code+data
 │                │  │ Signature        │  │  │  ← ECDSA Signature
 │                │  │ Rollback Counter │  │  │  ← Anti-rollback version
@@ -398,10 +395,7 @@ ROM Code 確實無法修改，這是硬體安全的根本限制。
    - 部分 MCU 支援 ROM Patch 機制：
      ROM 本身有 Hook 點，可以從 OTP 讀取 Patch 指令
      「跳過 ROM 中的第 N 條指令，改執行 OTP 中的替代指令」
-   - 但 OTP 空間通常很有限（常見只有數百 bytes 等級），因此可修補範圍往往受限。
-
-> ⚠️ 待查證：OTP 容量為平台相關數值。
-> 待補來源：目標 SoC datasheet / security TRM
+   - 但 OTP 空間通常很有限，因此可修補範圍往往受限（實際可用容量與機制以目標 SoC 文件為準）。
 ```
 
 #### 優秀回答 (95 分)

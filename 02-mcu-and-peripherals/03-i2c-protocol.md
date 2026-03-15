@@ -109,12 +109,9 @@ SCL:  ┌──┐  ┌──────────────┐  ┌──�
 > 當 Master 發送資料的速度超過 Slave 的處理能力時，
 > Slave 可以將 SCL 拉低，暫停通訊，直到準備好再釋放。
 >
-> **SMBus 規範對 clock low timeout 有明確上限**（常見引用為 25ms 等級）。超過後，
-> 主機通常會判定裝置異常並執行 recovery。
->
-> ⚠️ 待查證：SMBus timeout 的精確數值/定義（clock low timeout、bus timeout）請以
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
-> 最新 SMBus Specification 為準，關鍵字：`Clock Low Timeout`, `Bus Timeout`, `tTIMEOUT`。
+> **SMBus 對 clock stretching/timeout 有明確限制**，用來避免匯流排被單一故障裝置永久拖住。
+> 例如 SMBus Specification v3.3.1 定義了 clock low timeout（`tTIMEOUT` 25–35 ms）與 target clock low extension（`tLOW:TEXT` 25 ms）等限制（不同參數的意義不同，請以規範定義為準）。
+> 參考（可公開）：SMBus Specification v3.3.1（2024-10-20）PDF：<https://smbus.org/specs/>
 
 ---
 
@@ -122,19 +119,18 @@ SCL:  ┌──┐  ┌──────────────┐  ┌──�
 
 | 特性 | I2C | SMBus |
 |------|-----|-------|
-| Clock Stretching | 無限制 | 最長 25ms |
-| 最低頻率 | 無要求 | 10 kHz（避免太慢卡住匯流排） |
-| 邏輯電壓 | VIL < 0.3Vdd, VIH > 0.7Vdd | 固定閾值 (0.8V / 2.1V) |
+| Clock Stretching | 規範允許（需考慮相容性） | 有上限（例如 `tLOW:TEXT` 25 ms） |
+| 最低頻率 | 依 mode 而定 | `fSMB,MIN` 10 kHz |
 | CRC 校驗 | 無（可選） | PEC (Packet Error Checking, CRC-8) |
 | Alert 機制 | 無標準 | SMBALERT# pin |
-| 超時 | 無 | 35ms 超時 |
+| Timeout | 無統一規範 | 有定義（例如 `tTIMEOUT` 25–35 ms） |
 
-> **為什麼 NVIDIA 使用 SMBus 而不是純 I2C？**
-> 伺服器環境需要更嚴格的通訊可靠性。SMBus 的超時機制和 CRC 校驗
-> 防止匯流排被一個故障設備永久佔用。
-
-> ⚠️ 待查證：35ms、10kHz 等 SMBus 數值請以實際版本規範和平台設計文件為準。
-> 待補來源：官方規範章節、目標平台資料手冊（datasheet/reference manual）、對應原始碼或實測紀錄。
+> **為什麼伺服器平台常用 SMBus 而不是純 I2C？**
+> 伺服器環境需要更嚴格的通訊可靠性與故障隔離；SMBus 透過 timeout/規範化行為降低「匯流排被卡死」的風險。
+>
+> 參考（可公開）：
+> - SMBus Specification v3.3.1（2024-10-20）：<https://smbus.org/specs/>
+> - NXP UM10204（I2C/SMBus compliancy 段落，提到 I2C mode 與 SMBus 最低時脈）：<https://www.nxp.com/docs/en/user-guide/UM10204.pdf>
 
 ---
 

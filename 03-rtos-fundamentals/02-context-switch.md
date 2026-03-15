@@ -134,21 +134,14 @@ PendSV_Handler:
 
 ## 4. Context Switch 時間開銷
 
-| 組成 | Cycles (Cortex-M4) | 時間 @168MHz |
-|------|--------------------|----|
-| 硬體壓棧 (R0-R3, R12, LR, PC, xPSR) | ~12 | ~71 ns |
-| 軟體保存 R4-R11 | ~10 | ~60 ns |
-| vTaskSwitchContext | ~20-50 | ~120-300 ns |
-| 軟體恢復 R4-R11 | ~10 | ~60 ns |
-| 硬體出棧 | ~12 | ~71 ns |
-| **總計** | **~64-94** | **~380-560 ns** |
-| 含 FPU context | **+~40** | **+~240 ns** |
+**不要背固定數字。** Context switch 成本會受 CPU/主頻、Flash wait states、編譯器/最佳化、是否使用 FPU（含 lazy stacking）、以及 RTOS port 實作影響。
 
-> **對比 Linux**：Linux 的 Context Switch 通常需要 1-10 μs（含 TLB flush、Cache 影響）。
-> 在特定 MCU/工作負載下，RTOS context switch 可能比 Linux 輕量許多；但是否達到 μs 級回應，仍取決於 ISR 長度、臨界區、快取與匯流排壅塞等條件。
+建議用「可驗證」的回答方式：
+- **量測方法**：若核心支援，可用 DWT cycle counter；或用 GPIO toggle + logic analyzer 量測 PendSV 進出時間
+- **拆解成本**：exception entry/exit（硬體壓棧/出棧）+ `portSAVE_CONTEXT/portRESTORE_CONTEXT` + scheduler (`vTaskSwitchContext`)
+- **主要影響因子**：FPU lazy stacking、快取/匯流排壅塞、ISR 長度與臨界區（關中斷時間）
 
-> ⚠️ 待查證：上表 cycle/ns 與 Linux 對比屬估算值，會因 CPU、編譯器、是否開啟 FPU lazy stacking 而大幅變動。
-> 待補來源：實機 benchmark（同一平台、同一編譯選項）
+> 補充：拿 Linux 做比較時，請避免背特定 μs 數字；說清楚「MMU/TLB/cache 等因素讓一般 OS 的切換成本通常更複雜」，並回到「在目標平台量測」即可。
 
 ---
 

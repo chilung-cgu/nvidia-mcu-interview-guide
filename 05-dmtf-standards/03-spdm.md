@@ -368,29 +368,19 @@ typedef struct {
 
 ### 4.3 效能考量
 
-```
-SPDM 完整握手在 Cortex-M4 上的耗時『示意估算』：
+SPDM 握手/attestation 的延遲沒有通用固定值，主要取決於：
+- 憑證鏈長度與 `GET_CERTIFICATE` 分段策略（transport MTU/碎片化）
+- 量測資料大小（`GET_MEASUREMENTS`）與 hash/簽章演算法選擇
+- 是否有硬體加速（ECDSA/ECDH/AES-GCM）、以及是否用 DMA
+- RTOS 負載、並行策略與重試/逾時設定
 
-> ⚠️ 待查證：以下時間受憑證長度、I/O MTU、硬體加速與 RTOS 負載影響，僅供容量規劃參考。
-> 待補來源：目標平台實測報告（含測試條件）
+建議：用 boot profiling + trace（把測試條件寫清楚）做容量規劃，而不是背毫秒數。
 
-操作                           時間（approx）
-──────────────────────────────────────────────
-GET_VERSION + CAPABILITIES      ~5 ms
-NEGOTIATE_ALGORITHMS            ~5 ms
-GET_CERTIFICATE (4KB chain)     ~50 ms（I3C 傳輸）
-CHALLENGE (含 ECDSA Sign)       ~40 ms（硬體加速）
-                                ~200 ms（純軟體）
-KEY_EXCHANGE (含 ECDH + Sign)   ~80 ms（硬體加速）
-                                ~500 ms（純軟體）
-FINISH (含 HMAC)                ~10 ms
-──────────────────────────────────────────────
-Total                           ~190 ms（硬體加速）
-                                ~770 ms（純軟體）
+參考規範入口（版本以你實際採用為準）：https://www.dmtf.org/dsp/DSP0274
 
-→ 硬體 Crypto 加速器對 SPDM 效能的影響是巨大的。
-→ 如果 DGX 有 8 個 ERoT 要循序 Attest → ~1.5s（硬體加速）
-```
+補充：
+- 硬體 crypto 加速器對端到端延遲的影響通常非常大
+- 若需要對多個裝置做循序 attestation，總延遲會近似線性累積；可用並行化（多鏈路/多 bus）、分級放行、或背景驗證等策略降低「阻塞式等待」時間
 
 ---
 
